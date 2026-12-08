@@ -102,3 +102,6 @@
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   @page{margin:12mm}
 }
+.vz-cuad{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:var(--space-4);background:var(--surface);border:1px solid var(--border);border-top:4px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-1)}
+.vz-cuad.is-sel{outline:2px solid var(--ink);outline-offset:1px}
+.vz-cuad:focus-visible{outline:3px solid var(--focus);outline-offset:2px}

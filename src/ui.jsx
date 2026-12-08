@@ -250,6 +250,8 @@ export const GLOSARIO = {
   atipica: ['Venta atípica', 'Venta que se sale mucho de lo normal del SKU en ese canal. Se revisa para decidir si cuenta en la historia.'],
   perdida: ['Venta perdida', 'Demanda que no se vendió por falta de stock. Se suma a la historia para no subestimar lo que se agotó.'],
   backorder: ['Backorder', 'Venta comprometida que se surtirá después porque no había stock.'],
+  margen: ['Matriz margen-rotación', 'Cruza cuántas piezas se venden en 12 meses contra el margen sobre costo. También se conoce como matriz de rentabilidad (o ingeniería de menú). Divide los productos en Estrellas, Volumen, Joyas y Por revisar.'],
+  estrella: ['Producto estrella', 'Muchas ventas y mucho margen. No debe faltar: tiene prioridad en las alertas de stock y en las compras urgentes.'],
   urgente: ['Compra urgente', 'Lo que falta para completar el stock de seguridad (stock de seguridad menos disponible y en camino).'],
 }
 

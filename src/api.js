@@ -62,6 +62,7 @@ export const api = {
   rInventario: () => pedir('/api/reportes/inventario'),
   rPerdidas: (meses) => pedir('/api/reportes/perdidas' + q({ meses })),
   rAbcXyz: () => pedir('/api/reportes/abc-xyz'),
+  rMargen: () => pedir('/api/reportes/margen'),
   // forecast
   correr: () => pedir('/api/forecast/correr', { method: 'POST' }),
   corridas: () => pedir('/api/forecast/corridas'),

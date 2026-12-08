@@ -14,6 +14,7 @@ function Kpi({ etiqueta, valor, nota, a, alerta }) {
 function tareas(d) {
   const t = []
   const s = d.semaforo
+  if (d.estrellas_en_riesgo?.length) t.push({ txt: `${d.estrellas_en_riesgo.length} ${d.estrellas_en_riesgo.length === 1 ? 'producto estrella (mucha venta y mucho margen) está' : 'productos estrella (mucha venta y mucho margen) están'} en riesgo de faltar: ${d.estrellas_en_riesgo.slice(0, 3).map(x => x.sku).join(', ')}${d.estrellas_en_riesgo.length > 3 ? '...' : ''}`, a: '/compras?estrellas=1', b: 'Ver estrellas' })
   if (s.sin_stock + s.en_seguridad > 0) t.push({ txt: `${s.sin_stock + s.en_seguridad} SKU sin stock o dentro del stock de seguridad`, a: '/compras', b: 'Ver compras' })
   d.cargas.filter(c => c.vencida).forEach(c => t.push({ txt: `${NOMBRE_ERP[c.erp]} ${c.dias == null ? 'aún no tiene cargas' : `no se carga desde hace ${c.dias} días`}`, a: '/cargas', b: 'Ir a cargas' }))
   if (d.atipicas_pendientes) t.push({ txt: `${d.atipicas_pendientes} ${d.atipicas_pendientes === 1 ? 'venta atípica' : 'ventas atípicas'} por revisar (${d.atipicas_no_notificadas} sin aviso del canal)`, a: '/seguimiento', b: 'Revisar' })

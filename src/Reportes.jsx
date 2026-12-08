@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api } from './api.js'
 import { useDatos, Cargando, Fallo, Pestanas, Encabezado, Termino, num, pesos, pct, mesCorto, fechaMx, descargarCsv } from './ui.jsx'
-import { Grafica, Columnas, Lineas, BarrasH, MatrizABCXYZ, Indicador, Lecturas, TablaSimple, SERIES } from './charts.jsx'
+import { Grafica, Columnas, Lineas, BarrasH, MatrizABCXYZ, Indicador, Lecturas, TablaSimple, SERIES, DispersionMargen, COLOR_CUADRANTE } from './charts.jsx'
+import { Semaforo } from './ui.jsx'
 
 const pesosC = (n) => n == null ? '-' : Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + ' M' : pesos(n)
 
@@ -134,6 +136,46 @@ function Perdidas() {
   )
 }
 
+const NOMBRES_CUAD = { estrella: 'Estrellas', volumen: 'Volumen', joya: 'Joyas', revisar: 'Por revisar' }
+
+function Margen() {
+  const { datos: d, error, reintentar } = useDatos(() => api.rMargen(), [])
+  const [cuad, setCuad] = useState('estrella')
+  if (error) return <Fallo error={error} onReintentar={reintentar} />
+  if (!d) return <Cargando />
+  const utilTotal = d.cuadrantes.reduce((a, c) => a + c.utilidad, 0) || 1
+  const lista = d.skus.filter(x => x.cuadrante === cuad)
+  const cols = [{ t: 'SKU', k: 'sku' }, { t: 'Descripción', k: 'descripcion' }, { t: 'Grupo', v: f => NOMBRES_CUAD[f.cuadrante] }, { t: 'Piezas 12 meses', k: 'piezas' },
+    { t: 'Venta', k: 'venta' }, { t: 'Utilidad', k: 'utilidad' }, { t: 'Margen', v: f => Math.round(f.margen * 100) + ' %' }, { t: 'Estado de stock', k: 'semaforo' }]
+  return (
+    <div className="vt-stack">
+      <Lecturas items={d.lecturas} />
+      <div className="cl-kpis">
+        {d.cuadrantes.map(c => (
+          <button key={c.cuadrante} type="button" className={'cl-kpi vz-cuad' + (cuad === c.cuadrante ? ' is-sel' : '')} onClick={() => setCuad(c.cuadrante)} style={{ borderTopColor: COLOR_CUADRANTE[c.cuadrante] }}>
+            <div className="cl-kpi__label">{c.nombre} · {c.descripcion.toLowerCase()}</div>
+            <div className="cl-kpi__value">{num(c.skus, 0)} <small className="cl-muted" style={{ fontSize: 14 }}>SKU</small></div>
+            <div className="cl-kpi__note">{Math.round(c.utilidad / utilTotal * 100)} % de la utilidad · {pesosC(c.utilidad)}</div>
+          </button>
+        ))}
+      </div>
+      {d.skus.length > 0 && <Grafica titulo="Margen contra piezas vendidas" subtitulo={`Últimos 12 meses (${mesCorto(d.desde)} a ${mesCorto(d.hasta)}). Cortes: ${num(d.corte_volumen, 0)} piezas al año y ${Math.round(d.corte_margen * 100)} % de margen.`}
+        ayuda={<><p>Cada punto es un producto. Más a la derecha, más piezas vendidas; más arriba, más margen sobre su costo actual.</p>
+          <p>Las líneas punteadas dividen los cuatro grupos: arriba a la derecha las <Termino id="estrella">estrellas</Termino>, que no deben faltar. El corte de piezas es la mediana de los productos con venta y el de margen es el margen promedio de toda la venta.</p></>}
+        tabla={<TablaSimple filas={d.skus} columnas={[{ k: 'sku', t: 'SKU' }, { k: 'cuadrante', t: 'Grupo', f: f => NOMBRES_CUAD[f.cuadrante] }, { k: 'piezas', t: 'Piezas', num: true, f: f => num(f.piezas, 0) }, { k: 'margen', t: 'Margen', num: true, f: f => pct(f.margen) }, { k: 'utilidad', t: 'Utilidad', num: true, f: f => pesos(f.utilidad) }]} />}>
+        <DispersionMargen puntos={d.skus} corteX={d.corte_volumen} corteY={d.corte_margen} nombres={NOMBRES_CUAD} />
+      </Grafica>}
+      <Grafica titulo={`${NOMBRES_CUAD[cuad]}: ${d.cuadrantes.find(c => c.cuadrante === cuad)?.accion || ''}`} subtitulo="Ordenados por utilidad. Elige otro grupo en los recuadros de arriba."
+        acciones={<button className="cl-btn cl-btn--ghost" onClick={() => descargarCsv('matriz_margen_rotacion.csv', cols, d.skus)}>CSV</button>}>
+        {lista.length ? <TablaSimple filas={lista.slice(0, 50)} columnas={[{ k: 'sku', t: 'SKU' }, { k: 'descripcion', t: 'Descripción' }, { k: 'piezas', t: 'Piezas 12 meses', num: true, f: f => num(f.piezas, 0) },
+          { k: 'margen', t: 'Margen', num: true, f: f => pct(f.margen) }, { k: 'utilidad', t: 'Utilidad', num: true, f: f => pesos(f.utilidad) }, { k: 'semaforo', t: 'Stock', f: f => <Semaforo valor={f.semaforo} /> }]} />
+          : <p className="cl-muted">Ningún producto en este grupo.</p>}
+      </Grafica>
+      {d.sin_costo_total > 0 && <p className="vt-nota">Sin costo registrado ({d.sin_costo_total}): {d.sin_costo.slice(0, 20).join(', ')}{d.sin_costo_total > 20 ? '...' : ''}. Captura su costo en Odoo para clasificarlos.</p>}
+    </div>
+  )
+}
+
 function AbcXyz() {
   const { datos: d, error, reintentar } = useDatos(() => api.rAbcXyz(), [])
   const [sel, setSel] = useState('AX')
@@ -161,15 +203,18 @@ function AbcXyz() {
 }
 
 export default function Reportes() {
-  const [tab, setTab] = useState('resumen')
+  const [sp, setSp] = useSearchParams()
+  const tab = sp.get('tab') || 'resumen'
+  const setTab = (t) => setSp(t === 'resumen' ? {} : { tab: t })
   return (
     <div>
       <Encabezado titulo="Reportes" sub="Indicadores para la revisión mensual con Dirección, Compras y los canales. Cada gráfica tiene su tabla y una explicación de cómo leerla.">
         <button className="cl-btn" onClick={() => window.print()}>Imprimir o guardar PDF</button>
       </Encabezado>
-      <div className="no-print"><Pestanas valor={tab} onChange={setTab} opciones={[['resumen', 'Resumen ejecutivo'], ['precision', 'Precisión del forecast'], ['inventario', 'Salud del inventario'], ['perdidas', 'Ventas perdidas'], ['abc', 'Matriz ABC-XYZ']]} /></div>
+      <div className="no-print"><Pestanas valor={tab} onChange={setTab} opciones={[['resumen', 'Resumen ejecutivo'], ['precision', 'Precisión del forecast'], ['margen', 'Margen y rotación'], ['inventario', 'Salud del inventario'], ['perdidas', 'Ventas perdidas'], ['abc', 'Matriz ABC-XYZ']]} /></div>
       {tab === 'resumen' && <Resumen />}
       {tab === 'precision' && <Precision />}
+      {tab === 'margen' && <Margen />}
       {tab === 'inventario' && <Inventario />}
       {tab === 'perdidas' && <Perdidas />}
       {tab === 'abc' && <AbcXyz />}

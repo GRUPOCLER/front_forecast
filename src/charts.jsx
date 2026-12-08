@@ -254,3 +254,42 @@ export function Lecturas({ items, titulo = 'Lo que dicen los datos' }) {
     </section>
   )
 }
+
+// Dispersion margen (y) contra piezas (x, escala logaritmica) con los cortes que forman los 4 cuadrantes.
+export const COLOR_CUADRANTE = { estrella: 'var(--serie-1)', joya: 'var(--serie-2)', volumen: 'var(--serie-3)', revisar: 'var(--serie-otros)' }
+export function DispersionMargen({ puntos, corteX, corteY, nombres, alto = 380 }) {
+  const { ref, tip, mostrar, ocultar } = useTip()
+  const W = 760, H = alto, M = { l: 56, r: 16, t: 16, b: 40 }
+  const xs = puntos.map(p => Math.max(1, p.piezas))
+  const lx0 = Math.floor(Math.log10(Math.min(...xs, corteX || 1))), lx1 = Math.ceil(Math.log10(Math.max(...xs, corteX || 10) + 1))
+  const ys = puntos.map(p => p.margen)
+  const y0 = Math.min(0, Math.floor(Math.min(...ys, corteY) * 10) / 10), y1 = Math.max(0.1, Math.ceil((Math.max(...ys, corteY) + 0.04) * 10) / 10)
+  const X = (v) => M.l + ((Math.log10(Math.max(1, v)) - lx0) / Math.max(1, lx1 - lx0)) * (W - M.l - M.r)
+  const Y = (v) => H - M.b - ((v - y0) / (y1 - y0 || 1)) * (H - M.t - M.b)
+  const ticksX = []
+  for (let e = lx0; e <= lx1; e++) ticksX.push(10 ** e)
+  const ticksY = []
+  for (let v = y0; v <= y1 + 1e-9; v += (y1 - y0) > 0.6 ? 0.2 : 0.1) ticksY.push(Math.round(v * 100) / 100)
+  const esquinas = [['estrella', W - M.r - 8, M.t + 14, 'end'], ['joya', M.l + 8, M.t + 14, 'start'], ['volumen', W - M.r - 8, H - M.b - 8, 'end'], ['revisar', M.l + 8, H - M.b - 8, 'start']]
+  return (
+    <div ref={ref} className="vz-wrap" onMouseLeave={ocultar}>
+      <Leyenda items={['estrella', 'volumen', 'joya', 'revisar'].map(k => ({ nombre: nombres[k], color: COLOR_CUADRANTE[k] }))} />
+      <svg className="vt-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Dispersión de margen contra piezas vendidas">
+        {ticksY.map(t => <g key={t}><line x1={M.l} x2={W - M.r} y1={Y(t)} y2={Y(t)} className="vz-grid" /><text x={M.l - 8} y={Y(t) + 3} textAnchor="end" className="vz-eje">{Math.round(t * 100)} %</text></g>)}
+        {ticksX.map(t => <text key={t} x={X(t)} y={H - M.b + 16} textAnchor="middle" className="vz-eje">{t >= 1000 ? (t / 1000) + ' mil' : t}</text>)}
+        <text x={(W + M.l) / 2} y={H - 6} textAnchor="middle" className="vz-eje">Piezas vendidas en 12 meses (escala logarítmica)</text>
+        <line x1={X(corteX)} x2={X(corteX)} y1={M.t} y2={H - M.b} className="vz-ref" />
+        <line x1={M.l} x2={W - M.r} y1={Y(corteY)} y2={Y(corteY)} className="vz-ref" />
+        {esquinas.map(([k, x, y, a]) => <text key={k} x={x} y={y} textAnchor={a} className="vz-etq">{nombres[k]}</text>)}
+        {puntos.map(p => (
+          <g key={p.sku} onMouseMove={e => mostrar(e, p.sku, [{ nombre: p.descripcion || '', valor: '' }, { nombre: 'Piezas 12 meses', valor: num(p.piezas, 0) },
+            { nombre: 'Margen', valor: Math.round(p.margen * 100) + ' %' }, { nombre: 'Utilidad', valor: '$' + num(p.utilidad, 0) }, { nombre: 'Grupo', valor: nombres[p.cuadrante], color: COLOR_CUADRANTE[p.cuadrante] }])}>
+            <circle cx={X(p.piezas)} cy={Y(p.margen)} r={p.cuadrante === 'estrella' ? 6 : 4.5} fill={COLOR_CUADRANTE[p.cuadrante]} className="vz-punto" />
+            <circle cx={X(p.piezas)} cy={Y(p.margen)} r="9" fill="transparent" />
+          </g>
+        ))}
+      </svg>
+      <Tip tip={tip} />
+    </div>
+  )
+}
