@@ -22,6 +22,7 @@ export default function Compras() {
     { k: 'descripcion', t: 'Descripción' },
     { k: 'disponible', t: 'Disponible', num: true, f: x => num(x.disponible) },
     { k: 'stock_seguridad', t: 'Stock de seguridad', num: true, f: x => num(x.stock_seguridad) },
+    { k: 'ss_sugerido', t: 'SS sugerido', num: true, f: x => <span title={`Nivel de servicio ${Math.round((x.nivel_servicio || 0) * 100)} % (clase ${x.clase_abc}); variación mensual ${num(x.desviacion_mensual)}`}>{num(x.ss_sugerido, 0)}{x.ss_evaluacion === 'bajo' ? <span className="cl-badge cl-badge--error" style={{ marginLeft: 6 }}>Bajo</span> : x.ss_evaluacion === 'alto' ? <span className="cl-badge cl-badge--neutro" style={{ marginLeft: 6 }}>Alto</span> : null}</span> },
     { k: 'en_camino', t: 'En camino', num: true, f: x => num(x.en_camino) },
     { k: 'demanda_cobertura', t: 'Demanda del periodo', num: true, f: x => num(x.demanda_cobertura) },
     { k: 'linea_demanda', t: 'Compra por demanda', num: true, f: x => num(x.linea_demanda) },

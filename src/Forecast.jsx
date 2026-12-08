@@ -60,7 +60,7 @@ function Plan() {
   const paginas = Math.max(1, Math.ceil((d.datos?.total || 0) / POR_PAGINA))
   async function calcular() {
     setCalculando(true)
-    try { const r = await api.correr(); avisar(`Forecast calculado: ${r.series} series.`); d.reintentar() } catch (e) { avisar(e.message, 'error') } finally { setCalculando(false) }
+    try { const r = await api.correr(); avisar(`Forecast calculado: ${r.series} series${r.oficial ? '. Quedó como forecast oficial del mes.' : '. Es una versión de trabajo; el oficial del mes no cambió.'}`); d.reintentar() } catch (e) { avisar(e.message, 'error') } finally { setCalculando(false) }
   }
   async function exportar() {
     setExportando(true)
@@ -140,6 +140,24 @@ function Ajustes() {
   )
 }
 
+function Corridas() {
+  const avisar = useToast()
+  const d = useDatos(() => api.corridas(), [])
+  async function oficial(id) {
+    try { await api.marcarOficial(id); avisar('Forecast oficial actualizado.'); d.reintentar() } catch (e) { avisar(e.message, 'error') }
+  }
+  return (
+    <>
+      <p className="vt-sub" style={{ marginBottom: 12 }}>El <strong>forecast oficial</strong> de cada mes es contra el que se mide la precisión. Se marca solo: la primera corrida después de cerrar el mes (la tarea nocturna la calcula del día 1 al 3). Recalcular después crea una versión de trabajo y no cambia el oficial, salvo que Planeación lo decida aquí.</p>
+      {d.error ? <Fallo error={d.error} onReintentar={d.reintentar} /> : !d.datos ? <Cargando /> :
+        <Tabla filas={d.datos} buscar={false} columnas={[{ k: 'fecha', t: 'Calculado', f: c => fechaMx(c.fecha) }, { k: 'ultimo_mes_cerrado', t: 'Historia hasta', f: c => mesCorto(c.ultimo_mes_cerrado) },
+          { k: 'usuario', t: 'Usuario' }, { k: 'series', t: 'Series', num: true },
+          { k: 'estado', t: 'Estado', sinOrden: true, f: c => <>{c.oficial && <span className="cl-badge cl-badge--completado">Oficial del mes</span>} {c.vigente && <span className="cl-badge cl-badge--tar">Vigente</span>}</> },
+          ...(puede('planeacion') ? [{ k: 'acc', t: '', sinOrden: true, f: c => !c.oficial && <button className="cl-btn cl-btn--ghost" onClick={() => oficial(c.id)}>Marcar como oficial</button> }] : [])]} />}
+    </>
+  )
+}
+
 export default function Forecast() {
   const [sp, setSp] = useSearchParams()
   const tab = sp.get('tab') || 'plan'
@@ -147,8 +165,10 @@ export default function Forecast() {
   return (
     <div>
       <Encabezado titulo="Forecast y plan de demanda" sub={<>El <Termino id="forecast">forecast</Termino> sale de la historia; el <Termino id="plan">plan</Termino> suma los ajustes comerciales aprobados. Cada celda es el plan del mes en piezas.</>} />
-      <Pestanas valor={tab} onChange={setTab} opciones={[['plan', 'Plan por SKU y canal'], ['ajustes', 'Ajustes']]} />
-      {tab === 'plan' ? <Plan /> : <Ajustes />}
+      <Pestanas valor={tab} onChange={setTab} opciones={[['plan', 'Plan por SKU y canal'], ['ajustes', 'Ajustes'], ['corridas', 'Historial y forecast oficial']]} />
+      {tab === 'plan' && <Plan />}
+      {tab === 'ajustes' && <Ajustes />}
+      {tab === 'corridas' && <Corridas />}
     </div>
   )
 }

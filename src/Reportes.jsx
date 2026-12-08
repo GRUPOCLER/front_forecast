@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from './api.js'
-import { useDatos, Cargando, Fallo, Pestanas, Encabezado, Termino, num, pesos, pct, mesCorto, fechaMx, descargarCsv } from './ui.jsx'
+import { useDatos, useRetardo, Cargando, Fallo, Pestanas, Encabezado, Termino, Tabla, SelCanal, num, pesos, pct, mesCorto, fechaMx, descargarCsv } from './ui.jsx'
 import { Grafica, Columnas, Lineas, BarrasH, MatrizABCXYZ, Indicador, Lecturas, TablaSimple, SERIES, DispersionMargen, COLOR_CUADRANTE } from './charts.jsx'
 import { Semaforo } from './ui.jsx'
 
@@ -54,12 +54,14 @@ function Precision() {
       {d.meses.length > 0 && <Grafica titulo="Error y sesgo del forecast por mes" subtitulo="Forecast hecho el mes anterior contra lo vendido. Menos es mejor en el error; cerca de 0 es mejor en el sesgo."
         ayuda={<><p><Termino id="wape">Error</Termino>: de cada 100 piezas vendidas, cuántas se equivocó el forecast.</p><p><Termino id="sesgo">Sesgo</Termino>: arriba de 0 pronosticó de más; abajo, de menos.</p><p>La línea del plan muestra el error después de los ajustes comerciales: si queda abajo del forecast, los ajustes ayudaron.</p></>}
         tabla={<TablaSimple columnas={[{ k: 'periodo', t: 'Mes', f: f => mesCorto(f.periodo) }, { k: 'real', t: 'Real', num: true, f: f => num(f.real) }, { k: 'forecast', t: 'Forecast', num: true, f: f => num(f.forecast) },
-          { k: 'wape', t: 'Error', num: true, f: f => pct(f.wape) }, { k: 'wape_plan', t: 'Error del plan', num: true, f: f => pct(f.wape_plan) }, { k: 'sesgo', t: 'Sesgo', num: true, f: f => pct(f.sesgo) }]} filas={d.meses} />}>
+          { k: 'wape', t: 'Error', num: true, f: f => pct(f.wape) }, { k: 'wape_plan', t: 'Error del plan', num: true, f: f => pct(f.wape_plan) }, { k: 'sesgo', t: 'Sesgo', num: true, f: f => pct(f.sesgo) },
+          { k: 'cobertura', t: 'Dentro del rango', num: true, f: f => f.cobertura == null ? '-' : pct(f.cobertura) }, { k: 'oficial', t: 'Forecast', f: f => f.oficial ? 'Oficial' : 'Primero del mes' }]} filas={d.meses} />}>
         {d.meses.length >= 3 ? <Lineas periodos={d.meses.map(m => m.periodo)} porcentaje formato={pct} referencia={0.3}
           series={[{ nombre: 'Error forecast', valores: d.meses.map(m => m.wape) }, { nombre: 'Error plan', valores: d.meses.map(m => m.wape_plan), discontinua: true }]} />
           : <><p className="cl-muted">Con {d.meses.length} {d.meses.length === 1 ? 'mes cerrado' : 'meses cerrados'} todavía no hay tendencia; la gráfica aparece a partir del tercer mes.</p>
             <TablaSimple columnas={[{ k: 'periodo', t: 'Mes', f: f => mesCorto(f.periodo) }, { k: 'real', t: 'Real', num: true, f: f => num(f.real) }, { k: 'forecast', t: 'Forecast', num: true, f: f => num(f.forecast) },
-              { k: 'wape', t: 'Error', num: true, f: f => pct(f.wape) }, { k: 'sesgo', t: 'Sesgo', num: true, f: f => pct(f.sesgo) }]} filas={d.meses} /></>}
+              { k: 'wape', t: 'Error', num: true, f: f => pct(f.wape) }, { k: 'sesgo', t: 'Sesgo', num: true, f: f => pct(f.sesgo) },
+              { k: 'cobertura', t: 'Dentro del rango', num: true, f: f => f.cobertura == null ? '-' : pct(f.cobertura) }]} filas={d.meses} /></>}
       </Grafica>}
       <div className="vt-grid2">
         <Grafica titulo={d.meses.length ? 'Error por canal (meses cerrados)' : 'Error estimado por canal'} subtitulo={d.meses.length ? 'Últimos 12 meses' : 'Prueba contra meses pasados del forecast vigente'}
@@ -91,6 +93,16 @@ function Inventario() {
           <BarrasH filas={d.cubetas.map(c => ({ nombre: c.nombre, valor: c.valor, color: col[c.cubeta] }))} formato={pesosC} />
         </Grafica>
       </div>
+      <Grafica titulo="Stock de seguridad de Odoo contra el sugerido" subtitulo="Sugerido = nivel de servicio por clase x variación mensual de la demanda x raíz del tiempo de entrega"
+        ayuda={<><p>El stock de seguridad protege contra la parte de la demanda que no se puede predecir. Mientras más varía la venta de un producto y más tarda en llegar, más resguardo necesita.</p>
+          <p>Nivel de servicio objetivo: clase A 97 %, B 95 %, C 90 % (probabilidad de no quedarse sin stock mientras llega la compra). "Bajo" es menos de 70 % del sugerido; "alto", más de 150 %.</p>
+          <p>El sugerido no cambia nada en Odoo: sirve para revisar y, si se está de acuerdo, ajustar la regla de reabastecimiento allá.</p></>}
+        tabla={d.ss_bajo.length ? <TablaSimple filas={d.ss_bajo} columnas={[{ k: 'sku', t: 'SKU' }, { k: 'descripcion', t: 'Descripción' }, { k: 'clase', t: 'Clase' }, { k: 'cuadrante', t: 'Grupo', f: f => NOMBRES_CUAD[f.cuadrante] || '-' }, { k: 'ss_actual', t: 'SS en Odoo', num: true, f: f => num(f.ss_actual, 0) }, { k: 'ss_sugerido', t: 'SS sugerido', num: true, f: f => num(f.ss_sugerido, 0) }]} /> : null}>
+        <BarrasH filas={[['bajo', 'Menor al sugerido', 'var(--danger)'], ['adecuado', 'Adecuado', 'var(--serie-3)'], ['alto', 'Mayor al sugerido', 'var(--serie-1)'], ['sin_dato', 'Sin datos suficientes', 'var(--serie-otros)']]
+          .map(([k, n, c]) => ({ nombre: n, valor: d.ss_evaluacion[k] || 0, color: c }))} formato={x => num(x, 0) + ' SKU'} />
+        {d.ss_bajo.length > 0 && <><h4 style={{ margin: '12px 0 4px' }}>Prioridad: menor al sugerido (estrellas y clase A primero)</h4>
+          <TablaSimple filas={d.ss_bajo.slice(0, 10)} columnas={[{ k: 'sku', t: 'SKU' }, { k: 'clase', t: 'Clase' }, { k: 'cuadrante', t: 'Grupo', f: f => NOMBRES_CUAD[f.cuadrante] || '-' }, { k: 'ss_actual', t: 'En Odoo', num: true, f: f => num(f.ss_actual, 0) }, { k: 'ss_sugerido', t: 'Sugerido', num: true, f: f => num(f.ss_sugerido, 0) }, { k: 'semaforo', t: 'Stock', f: f => <Semaforo valor={f.semaforo} /> }]} /></>}
+      </Grafica>
       <div className="vt-grid2">
         <Grafica titulo="Mayor valor detenido" subtitulo={`Más de ${d.exceso_meses} meses de cobertura o sin demanda en el plan`}
           acciones={<button className="cl-btn cl-btn--ghost" onClick={() => descargarCsv('exceso_inventario.csv', [{ t: 'SKU', k: 'sku' }, { t: 'Descripción', k: 'descripcion' }, { t: 'Disponible', k: 'disponible' }, { t: 'Cobertura meses', k: 'cobertura_meses' }, { t: 'Valor', k: 'valor' }], d.exceso)}>CSV</button>}>
@@ -138,38 +150,67 @@ function Perdidas() {
 
 const NOMBRES_CUAD = { estrella: 'Estrellas', volumen: 'Volumen', joya: 'Joyas', revisar: 'Por revisar' }
 
+const RIESGO = { todos: 'Todos', riesgo: 'En riesgo (sin stock, en seguridad o por reordenar)', sin_stock: 'Sin stock', en_seguridad: 'En stock de seguridad', ok: 'Bien' }
+const LIMITES = [[100, 'Top 100 por utilidad'], [300, 'Top 300'], [1000, 'Top 1,000'], [0, 'Todos']]
+
 function Margen() {
-  const { datos: d, error, reintentar } = useDatos(() => api.rMargen(), [])
+  const [canal, setCanal] = useState('')
+  const { datos: d, error, reintentar, cargando } = useDatos(() => api.rMargen(canal), [canal])
   const [cuad, setCuad] = useState('estrella')
+  const [texto, setTexto] = useState('')
+  const [categoria, setCategoria] = useState('')
+  const [riesgo, setRiesgo] = useState('todos')
+  const [limite, setLimite] = useState(300)
+  const t = useRetardo(texto)
+  const filtrados = useMemo(() => {
+    if (!d) return []
+    const q = t.trim().toLowerCase()
+    return d.skus.filter(x =>
+      (!q || x.sku.toLowerCase().includes(q) || (x.descripcion || '').toLowerCase().includes(q)) &&
+      (!categoria || x.categoria === categoria) &&
+      (riesgo === 'todos' || (riesgo === 'riesgo' ? ['sin_stock', 'en_seguridad', 'reordenar'].includes(x.semaforo) : x.semaforo === riesgo)))
+  }, [d, t, categoria, riesgo])
   if (error) return <Fallo error={error} onReintentar={reintentar} />
   if (!d) return <Cargando />
-  const utilTotal = d.cuadrantes.reduce((a, c) => a + c.utilidad, 0) || 1
-  const lista = d.skus.filter(x => x.cuadrante === cuad)
-  const cols = [{ t: 'SKU', k: 'sku' }, { t: 'Descripción', k: 'descripcion' }, { t: 'Grupo', v: f => NOMBRES_CUAD[f.cuadrante] }, { t: 'Piezas 12 meses', k: 'piezas' },
+  const resumen = Object.fromEntries(d.cuadrantes.map(c => [c.cuadrante, { ...c, skus: 0, utilidad: 0 }]))
+  filtrados.forEach(x => { resumen[x.cuadrante].skus += 1; resumen[x.cuadrante].utilidad += x.utilidad })
+  const utilTotal = Object.values(resumen).reduce((a, c) => a + c.utilidad, 0) || 1
+  const enGrafica = limite ? [...filtrados].sort((a, b) => b.utilidad - a.utilidad).slice(0, limite) : filtrados
+  const lista = filtrados.filter(x => x.cuadrante === cuad)
+  const hayFiltro = t || categoria || riesgo !== 'todos'
+  const cols = [{ t: 'SKU', k: 'sku' }, { t: 'Descripción', k: 'descripcion' }, { t: 'Categoría', k: 'categoria' }, { t: 'Grupo', v: f => NOMBRES_CUAD[f.cuadrante] }, { t: 'Piezas 12 meses', k: 'piezas' },
     { t: 'Venta', k: 'venta' }, { t: 'Utilidad', k: 'utilidad' }, { t: 'Margen', v: f => Math.round(f.margen * 100) + ' %' }, { t: 'Estado de stock', k: 'semaforo' }]
   return (
-    <div className="vt-stack">
-      <Lecturas items={d.lecturas} />
+    <div className={'vt-stack' + (cargando ? ' vt-atenuado' : '')}>
+      <div className="cl-filters">
+        <SelCanal id="mc" valor={canal} onChange={setCanal} />
+        <div className="cl-field"><label htmlFor="mt">Buscar</label><input id="mt" className="cl-input" value={texto} onChange={e => setTexto(e.target.value)} placeholder="SKU o descripción" /></div>
+        <div className="cl-field"><label htmlFor="mk">Categoría</label><select id="mk" className="cl-input" value={categoria} onChange={e => setCategoria(e.target.value)}><option value="">Todas</option>{d.categorias.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+        <div className="cl-field" style={{ flexBasis: 240 }}><label htmlFor="mr">Estado de stock</label><select id="mr" className="cl-input" value={riesgo} onChange={e => setRiesgo(e.target.value)}>{Object.entries(RIESGO).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></div>
+        <div className="cl-field"><label htmlFor="ml">En la gráfica</label><select id="ml" className="cl-input" value={limite} onChange={e => setLimite(Number(e.target.value))}>{LIMITES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></div>
+        {hayFiltro && <button type="button" className="cl-btn cl-btn--ghost" onClick={() => { setTexto(''); setCategoria(''); setRiesgo('todos') }}>Quitar filtros</button>}
+      </div>
+      <Lecturas items={d.lecturas} titulo={canal ? `Lo que dicen los datos de ${canal}` : 'Lo que dicen los datos'} />
       <div className="cl-kpis">
-        {d.cuadrantes.map(c => (
-          <button key={c.cuadrante} type="button" className={'cl-kpi vz-cuad' + (cuad === c.cuadrante ? ' is-sel' : '')} onClick={() => setCuad(c.cuadrante)} style={{ borderTopColor: COLOR_CUADRANTE[c.cuadrante] }}>
+        {d.cuadrantes.map(c0 => { const c = resumen[c0.cuadrante]; return (
+          <button key={c.cuadrante} type="button" className={'cl-kpi vz-cuad' + (cuad === c.cuadrante ? ' is-sel' : '')} onClick={() => setCuad(c.cuadrante)} style={{ borderTopColor: COLOR_CUADRANTE[c.cuadrante] }} aria-pressed={cuad === c.cuadrante}>
             <div className="cl-kpi__label">{c.nombre} · {c.descripcion.toLowerCase()}</div>
             <div className="cl-kpi__value">{num(c.skus, 0)} <small className="cl-muted" style={{ fontSize: 14 }}>SKU</small></div>
             <div className="cl-kpi__note">{Math.round(c.utilidad / utilTotal * 100)} % de la utilidad · {pesosC(c.utilidad)}</div>
-          </button>
-        ))}
+          </button>) })}
       </div>
-      {d.skus.length > 0 && <Grafica titulo="Margen contra piezas vendidas" subtitulo={`Últimos 12 meses (${mesCorto(d.desde)} a ${mesCorto(d.hasta)}). Cortes: ${num(d.corte_volumen, 0)} piezas al año y ${Math.round(d.corte_margen * 100)} % de margen.`}
+      <p className="vt-nota">{hayFiltro ? `Mostrando ${num(filtrados.length, 0)} de ${num(d.skus.length, 0)} productos con los filtros elegidos. ` : ''}Los grupos se calculan con todos los productos{canal ? ` de ${canal}` : ''}; los filtros solo cambian lo que ves.</p>
+      {filtrados.length > 0 && <Grafica titulo="Margen contra piezas vendidas" subtitulo={`Últimos 12 meses (${mesCorto(d.desde)} a ${mesCorto(d.hasta)}). Cortes: ${num(d.corte_volumen, 0)} piezas al año y ${Math.round(d.corte_margen * 100)} % de margen.${limite && filtrados.length > limite ? ` Se muestran los ${limite} con más utilidad de ${num(filtrados.length, 0)}.` : ''}`}
         ayuda={<><p>Cada punto es un producto. Más a la derecha, más piezas vendidas; más arriba, más margen sobre su costo actual.</p>
-          <p>Las líneas punteadas dividen los cuatro grupos: arriba a la derecha las <Termino id="estrella">estrellas</Termino>, que no deben faltar. El corte de piezas es la mediana de los productos con venta y el de margen es el margen promedio de toda la venta.</p></>}
-        tabla={<TablaSimple filas={d.skus} columnas={[{ k: 'sku', t: 'SKU' }, { k: 'cuadrante', t: 'Grupo', f: f => NOMBRES_CUAD[f.cuadrante] }, { k: 'piezas', t: 'Piezas', num: true, f: f => num(f.piezas, 0) }, { k: 'margen', t: 'Margen', num: true, f: f => pct(f.margen) }, { k: 'utilidad', t: 'Utilidad', num: true, f: f => pesos(f.utilidad) }]} />}>
-        <DispersionMargen puntos={d.skus} corteX={d.corte_volumen} corteY={d.corte_margen} nombres={NOMBRES_CUAD} />
+          <p>Las líneas punteadas dividen los cuatro grupos: arriba a la derecha las <Termino id="estrella">estrellas</Termino>, que no deben faltar. El corte de piezas es la mediana de los productos con venta y el de margen es el margen promedio de toda la venta.</p>
+          <p>Si hay demasiados puntos, usa los filtros o limita la gráfica al top por utilidad.</p></>}>
+        <DispersionMargen puntos={enGrafica} corteX={d.corte_volumen} corteY={d.corte_margen} nombres={NOMBRES_CUAD} resaltar={cuad} />
       </Grafica>}
-      <Grafica titulo={`${NOMBRES_CUAD[cuad]}: ${d.cuadrantes.find(c => c.cuadrante === cuad)?.accion || ''}`} subtitulo="Ordenados por utilidad. Elige otro grupo en los recuadros de arriba."
-        acciones={<button className="cl-btn cl-btn--ghost" onClick={() => descargarCsv('matriz_margen_rotacion.csv', cols, d.skus)}>CSV</button>}>
-        {lista.length ? <TablaSimple filas={lista.slice(0, 50)} columnas={[{ k: 'sku', t: 'SKU' }, { k: 'descripcion', t: 'Descripción' }, { k: 'piezas', t: 'Piezas 12 meses', num: true, f: f => num(f.piezas, 0) },
-          { k: 'margen', t: 'Margen', num: true, f: f => pct(f.margen) }, { k: 'utilidad', t: 'Utilidad', num: true, f: f => pesos(f.utilidad) }, { k: 'semaforo', t: 'Stock', f: f => <Semaforo valor={f.semaforo} /> }]} />
-          : <p className="cl-muted">Ningún producto en este grupo.</p>}
+      <Grafica titulo={`${NOMBRES_CUAD[cuad]}: ${d.cuadrantes.find(c => c.cuadrante === cuad)?.accion || ''}`} subtitulo={`${num(lista.length, 0)} productos. Ordena con un clic en el encabezado.`}
+        acciones={<button className="cl-btn cl-btn--ghost" onClick={() => descargarCsv('matriz_margen_rotacion.csv', cols, filtrados)}>CSV de lo filtrado</button>}>
+        <Tabla filas={lista} buscar={false} tope={50} vacio="Ningún producto en este grupo con estos filtros." columnas={[{ k: 'sku', t: 'SKU' }, { k: 'descripcion', t: 'Descripción' }, { k: 'categoria', t: 'Categoría' },
+          { k: 'piezas', t: 'Piezas 12 meses', num: true, f: f => num(f.piezas, 0) }, { k: 'margen', t: 'Margen', num: true, f: f => pct(f.margen) },
+          { k: 'utilidad', t: 'Utilidad', num: true, f: f => pesos(f.utilidad) }, { k: 'semaforo', t: 'Stock', f: f => <Semaforo valor={f.semaforo} /> }]} />
       </Grafica>
       {d.sin_costo_total > 0 && <p className="vt-nota">Sin costo registrado ({d.sin_costo_total}): {d.sin_costo.slice(0, 20).join(', ')}{d.sin_costo_total > 20 ? '...' : ''}. Captura su costo en Odoo para clasificarlos.</p>}
     </div>

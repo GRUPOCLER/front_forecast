@@ -80,10 +80,11 @@ export const api = {
   rInventario: () => pedir('/api/reportes/inventario'),
   rPerdidas: (meses) => pedir('/api/reportes/perdidas' + q({ meses })),
   rAbcXyz: () => pedir('/api/reportes/abc-xyz'),
-  rMargen: () => pedir('/api/reportes/margen'),
+  rMargen: (canal) => pedir('/api/reportes/margen' + q({ canal })),
   // forecast
   correr: () => pedir('/api/forecast/correr', { method: 'POST' }),
   corridas: () => pedir('/api/forecast/corridas'),
+  marcarOficial: (id) => pedir(`/api/forecast/corridas/${id}/oficial`, { method: 'POST' }),
   plan: (p) => pedir('/api/forecast/plan' + q(p)),
   series: (p) => pedir('/api/forecast/series' + q(p)),
   serie: (sku, canal) => pedir('/api/forecast/serie' + q({ sku, canal })),
