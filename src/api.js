@@ -1,0 +1,114 @@
+// Cliente del backend de forecast (FastAPI en Railway).
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
+
+let _token = localStorage.getItem('fc_token') || ''
+let _user = JSON.parse(localStorage.getItem('fc_user') || 'null')
+
+export const getUser = () => _user
+// admin siempre puede; los demas segun su rol
+export const puede = (...roles) => !!_user && (_user.rol === 'admin' || roles.includes(_user.rol))
+
+export function cerrarSesion() {
+  _token = ''; _user = null
+  localStorage.removeItem('fc_token'); localStorage.removeItem('fc_user')
+}
+
+export class ErrorApi extends Error {
+  constructor(status, detalle) {
+    const d = detalle && typeof detalle === 'object' ? detalle : { mensaje: String(detalle || 'Error') }
+    super(d.mensaje || 'Error')
+    this.status = status
+    this.lista = d.errores || []
+  }
+}
+
+async function pedir(ruta, opts = {}) {
+  const headers = { ...(opts.headers || {}) }
+  if (_token) headers.Authorization = 'Bearer ' + _token
+  const esForm = opts.body instanceof FormData
+  if (opts.body && !esForm) headers['Content-Type'] = 'application/json'
+  let r
+  try {
+    r = await fetch(API_URL + ruta, { ...opts, headers, body: opts.body && !esForm ? JSON.stringify(opts.body) : opts.body })
+  } catch {
+    throw new ErrorApi(0, 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.')
+  }
+  if (r.status === 401 && _token) { cerrarSesion(); window.location.reload() }
+  if (!r.ok) {
+    let d; try { d = (await r.json()).detail } catch { d = r.statusText }
+    if (!d) d = `El servidor respondió ${r.status} sin detalle. Revisa que VITE_API_URL apunte al backend.`
+    throw new ErrorApi(r.status, d)
+  }
+  return opts.blob ? r.blob() : r.json()
+}
+
+export async function login(usuario, password) {
+  const d = await pedir('/api/auth/login', { method: 'POST', body: { usuario, password } })
+  _token = d.token; _user = { usuario: d.usuario, nombre: d.nombre, rol: d.rol, canales: d.canales }
+  localStorage.setItem('fc_token', _token); localStorage.setItem('fc_user', JSON.stringify(_user))
+  return _user
+}
+
+const q = (o) => {
+  const s = Object.entries(o).filter(([, v]) => v !== undefined && v !== '' && v !== false && v !== null).map(([k, v]) => `${k}=${encodeURIComponent(v === true ? 'true' : v)}`).join('&')
+  return s ? '?' + s : ''
+}
+const archivo = (a, extra = {}) => { const f = new FormData(); f.append('archivo', a); Object.entries(extra).forEach(([k, v]) => f.append(k, v)); return f }
+
+export const api = {
+  tablero: () => pedir('/api/tablero'),
+  // forecast
+  correr: () => pedir('/api/forecast/correr', { method: 'POST' }),
+  corridas: () => pedir('/api/forecast/corridas'),
+  plan: (p) => pedir('/api/forecast/plan' + q(p)),
+  serie: (sku, canal) => pedir('/api/forecast/serie' + q({ sku, canal })),
+  compras: (p) => pedir('/api/forecast/compras' + q(p)),
+  // ajustes
+  ajustes: (estado) => pedir('/api/ajustes' + q({ estado })),
+  ajusteProponer: (b) => pedir('/api/ajustes', { method: 'POST', body: b }),
+  ajusteResolver: (id, decision, nota) => pedir(`/api/ajustes/${id}/resolver`, { method: 'POST', body: { decision, nota } }),
+  // eventos y atipicas
+  eventos: (estado) => pedir('/api/eventos' + q({ estado })),
+  eventoCrear: (b) => pedir('/api/eventos', { method: 'POST', body: b }),
+  eventoCerrar: (id) => pedir(`/api/eventos/${id}/cerrar`, { method: 'POST' }),
+  atipicas: (estado) => pedir('/api/eventos/atipicas' + q({ estado })),
+  atipicasDetectar: () => pedir('/api/eventos/atipicas/detectar', { method: 'POST' }),
+  atipicaRevisar: (id, b) => pedir(`/api/eventos/atipicas/${id}/revisar`, { method: 'POST', body: b }),
+  // ventas perdidas
+  perdidas: (p) => pedir('/api/perdidas' + q(p)),
+  perdidaCrear: (b) => pedir('/api/perdidas', { method: 'POST', body: b }),
+  perdidaEstado: (id, estado) => pedir(`/api/perdidas/${id}`, { method: 'PATCH', body: { estado } }),
+  perdidasPlantilla: () => pedir('/api/perdidas/plantilla', { blob: true }),
+  perdidasCargar: (a) => pedir('/api/perdidas/cargar', { method: 'POST', body: archivo(a) }),
+  semanas: () => pedir('/api/perdidas/semanas'),
+  semanaCerrar: (s) => pedir(`/api/perdidas/semanas/${s}/cerrar`, { method: 'POST' }),
+  // cargas
+  plantillaCarga: () => pedir('/api/cargas/plantilla', { blob: true }),
+  subirCarga: (a, erp, corte, canal_defecto) => pedir('/api/cargas/archivo', { method: 'POST', body: archivo(a, { erp, corte, canal_defecto }) }),
+  syncOdoo: (meses) => pedir('/api/cargas/odoo' + q({ meses }), { method: 'POST' }),
+  historial: () => pedir('/api/cargas/historial'),
+  frescura: () => pedir('/api/cargas/frescura'),
+  // ia
+  iaEstado: () => pedir('/api/ia/estado'),
+  iaChat: (mensajes) => pedir('/api/ia/chat', { method: 'POST', body: { mensajes } }),
+  iaUso: () => pedir('/api/ia/uso'),
+  // admin
+  canales: () => pedir('/api/admin/canales'),
+  canalGuardar: (b) => pedir('/api/admin/canales', { method: 'POST', body: b }),
+  mapeo: () => pedir('/api/admin/mapeo'),
+  mapeoGuardar: (b) => pedir('/api/admin/mapeo', { method: 'POST', body: b }),
+  mapeoBorrar: (id) => pedir(`/api/admin/mapeo/${id}`, { method: 'DELETE' }),
+  odooValores: () => pedir('/api/admin/odoo/valores'),
+  odooEstado: () => pedir('/api/admin/odoo/estado'),
+  odooDiagnostico: () => pedir('/api/admin/odoo/diagnostico'),
+  sinCanal: () => pedir('/api/admin/sin-canal'),
+  equivalencias: () => pedir('/api/admin/equivalencias'),
+  equivalenciasPlantilla: () => pedir('/api/admin/equivalencias/plantilla', { blob: true }),
+  equivalenciasCargar: (a) => pedir('/api/admin/equivalencias/cargar', { method: 'POST', body: archivo(a) }),
+  productos: (texto) => pedir('/api/admin/productos' + q({ q: texto })),
+  productoEditar: (sku, b) => pedir(`/api/admin/productos/${encodeURIComponent(sku)}`, { method: 'PATCH', body: b }),
+  usuarios: () => pedir('/api/auth/usuarios'),
+  usuarioGuardar: (b) => pedir('/api/auth/usuarios', { method: 'POST', body: b }),
+  cambiarClave: (actual, nueva) => pedir('/api/auth/clave', { method: 'POST', body: { actual, nueva } }),
+  bitacora: () => pedir('/api/admin/bitacora'),
+}
