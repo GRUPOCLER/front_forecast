@@ -57,6 +57,11 @@ const archivo = (a, extra = {}) => { const f = new FormData(); f.append('archivo
 
 export const api = {
   tablero: () => pedir('/api/tablero'),
+  rResumen: () => pedir('/api/reportes/resumen'),
+  rPrecision: () => pedir('/api/reportes/precision'),
+  rInventario: () => pedir('/api/reportes/inventario'),
+  rPerdidas: (meses) => pedir('/api/reportes/perdidas' + q({ meses })),
+  rAbcXyz: () => pedir('/api/reportes/abc-xyz'),
   // forecast
   correr: () => pedir('/api/forecast/correr', { method: 'POST' }),
   corridas: () => pedir('/api/forecast/corridas'),

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
-import { useDatos, pesos } from './ui.jsx'
+import { useDatos, pesos, Encabezado } from './ui.jsx'
 
 const SUGERENCIAS = ['¿Qué SKU están en stock de seguridad y cuánto hay que pedir urgente?', '¿Qué ventas atípicas faltan por revisar y cuáles no se avisaron?', '¿Qué pasa con la compra si la demanda de Mayoreo sube 20 %?']
 
@@ -43,11 +43,9 @@ export default function Asistente() {
   const e = est.datos
   return (
     <div className="vt-stack">
-      <div className="cl-pagehead"><h1>Asistente del forecast</h1>
-        {e && <span className="cl-muted">{e.configurado ? `Presupuesto del mes: ${pesos(e.gastado_mxn)} usados de ${pesos(e.presupuesto_mxn)}` : 'No configurado'}</span>}
+      <Encabezado titulo="Asistente del forecast" sub={`Responde solo sobre el forecast, el plan, el stock y las compras, con los datos de esta plataforma. Puede proponer ajustes, pero quedan pendientes hasta que Planeación o un director los aprueben.${e ? (e.configurado ? ` Presupuesto del mes: ${pesos(e.gastado_mxn)} usados de ${pesos(e.presupuesto_mxn)}.` : ' Aún no está configurado.') : ''}`}>
         {mensajes.length > 0 && <button className="cl-btn" onClick={() => setMensajes([])}>Nueva conversación</button>}
-      </div>
-      <p className="vt-nota">Solo responde sobre el forecast, el plan, el stock y las compras, con los datos de esta plataforma. Puede proponer ajustes, pero quedan pendientes hasta que Planeación o un director los aprueben.</p>
+      </Encabezado>
       <section className="cl-card">
         <div className="vt-chat" aria-live="polite">
           {mensajes.length === 0 && <div className="vt-row">{SUGERENCIAS.map(s => <button key={s} className="cl-btn" onClick={() => enviar(s)}>{s}</button>)}</div>}

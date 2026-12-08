@@ -5,11 +5,16 @@ import { ToastProvider } from './ui.jsx'
 import Tablero from './Tablero.jsx'
 import Forecast from './Forecast.jsx'
 import Compras from './Compras.jsx'
-import Eventos from './Eventos.jsx'
-import Perdidas from './Perdidas.jsx'
+import Reportes from './Reportes.jsx'
+import Seguimiento from './Seguimiento.jsx'
 import Cargas from './Cargas.jsx'
 import Asistente from './Asistente.jsx'
 import Admin from './Admin.jsx'
+import Guia from './Guia.jsx'
+
+function Pie() {
+  return <footer className="vt-pie"><span>CLER Forecast · Planeación de la demanda de Grupo CLER</span><span>Realizado por el área de Transformación Digital 2026</span></footer>
+}
 
 function Login({ alEntrar }) {
   const [usuario, setUsuario] = useState('')
@@ -32,6 +37,7 @@ function Login({ alEntrar }) {
           {error && <span className="cl-error" role="alert">{error}</span>}
           <button className="cl-btn cl-btn--primary" disabled={cargando || !usuario || !password}>{cargando ? 'Entrando...' : 'Entrar'}</button>
         </form>
+        <span className="cl-help">Realizado por el área de Transformación Digital 2026</span>
       </div>
     </div>
   )
@@ -48,11 +54,12 @@ export default function App() {
           <NavLink to="/tablero">Tablero</NavLink>
           <NavLink to="/forecast">Forecast</NavLink>
           <NavLink to="/compras">Compras</NavLink>
-          <NavLink to="/eventos">Atípicas y eventos</NavLink>
-          <NavLink to="/perdidas">Ventas perdidas</NavLink>
+          <NavLink to="/reportes">Reportes</NavLink>
+          <NavLink to="/seguimiento">Seguimiento</NavLink>
           <NavLink to="/cargas">Cargas</NavLink>
           <NavLink to="/asistente">Asistente</NavLink>
           {puede('planeacion') && <NavLink to="/admin">Administración</NavLink>}
+          <NavLink to="/guia">Cómo funciona</NavLink>
         </nav>
         <span className="cl-user">{user.nombre} ({user.rol})</span>
         <button className="cl-btn" onClick={() => { cerrarSesion(); setUser(null) }}>Salir</button>
@@ -62,13 +69,17 @@ export default function App() {
           <Route path="/tablero" element={<Tablero />} />
           <Route path="/forecast" element={<Forecast />} />
           <Route path="/compras" element={<Compras />} />
-          <Route path="/eventos" element={<Eventos />} />
-          <Route path="/perdidas" element={<Perdidas />} />
+          <Route path="/reportes" element={<Reportes />} />
+          <Route path="/seguimiento" element={<Seguimiento />} />
+          <Route path="/eventos" element={<Navigate to="/seguimiento" replace />} />
+          <Route path="/perdidas" element={<Navigate to="/seguimiento?tab=perdidas" replace />} />
           <Route path="/cargas" element={<Cargas />} />
           <Route path="/asistente" element={<Asistente />} />
+          <Route path="/guia" element={<Guia />} />
           <Route path="/admin" element={puede('planeacion') ? <Admin /> : <Navigate to="/tablero" replace />} />
           <Route path="*" element={<Navigate to="/tablero" replace />} />
         </Routes>
+        <Pie />
       </main>
     </ToastProvider>
   )

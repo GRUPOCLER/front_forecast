@@ -46,7 +46,7 @@ function Captura({ alGuardar }) {
   )
 }
 
-function Registros() {
+export function Registros() {
   const avisar = useToast()
   const [tipo, setTipo] = useState('')
   const [n, setN] = useState(0)
@@ -69,7 +69,7 @@ function Registros() {
   )
 }
 
-function Semanas() {
+export function Semanas() {
   const avisar = useToast()
   const d = useDatos(() => api.semanas(), [])
   async function cerrar(s) { try { await api.semanaCerrar(s); avisar(`Semana ${s} cerrada.`); d.reintentar() } catch (e) { avisar(e.message, 'error') } }

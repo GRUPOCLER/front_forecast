@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, puede } from './api.js'
-import { useDatos, useRetardo, Cargando, Fallo, Vacio, Tabla, SelCanal, Modal, GraficaSerie, Pestanas, num, pct, mesCorto, fechaMx, useToast, descargarCsv } from './ui.jsx'
+import { useDatos, useRetardo, Cargando, Fallo, Vacio, Tabla, SelCanal, Modal, GraficaSerie, Pestanas, Encabezado, Termino, num, pct, mesCorto, fechaMx, useToast, descargarCsv } from './ui.jsx'
 
 const METODOS = { promedio_movil: 'Promedio móvil', suavizado: 'Suavizado', tendencia: 'Tendencia', estacional: 'Estacional', repetir_anio: 'Mismo mes año anterior', intermitente: 'Demanda intermitente', historia_corta: 'Historia corta', sin_historia: 'Sin historia' }
 
@@ -117,10 +118,12 @@ function Ajustes() {
 }
 
 export default function Forecast() {
-  const [tab, setTab] = useState('plan')
+  const [sp, setSp] = useSearchParams()
+  const tab = sp.get('tab') || 'plan'
+  const setTab = (t) => setSp(t === 'plan' ? {} : { tab: t })
   return (
     <div>
-      <div className="cl-pagehead"><h1>Forecast y plan de demanda</h1></div>
+      <Encabezado titulo="Forecast y plan de demanda" sub={<>El <Termino id="forecast">forecast</Termino> sale de la historia; el <Termino id="plan">plan</Termino> suma los ajustes comerciales aprobados. Cada celda es el plan del mes en piezas.</>} />
       <Pestanas valor={tab} onChange={setTab} opciones={[['plan', 'Plan por SKU y canal'], ['ajustes', 'Ajustes']]} />
       {tab === 'plan' ? <Plan /> : <Ajustes />}
     </div>

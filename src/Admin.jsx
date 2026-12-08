@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, puede } from './api.js'
-import { useDatos, useRetardo, Cargando, Fallo, Tabla, Modal, Pestanas, SubirArchivo, ErroresCarga, useCanales, olvidarCanales, num, pesos, fechaMx, descargarBlob, useToast } from './ui.jsx'
+import { useDatos, useRetardo, Cargando, Fallo, Tabla, Modal, Pestanas, Encabezado, SubirArchivo, ErroresCarga, useCanales, olvidarCanales, num, pesos, fechaMx, descargarBlob, useToast } from './ui.jsx'
 
 const ROLES = { admin: 'Administrador', planeacion: 'Planeación', director: 'Director comercial', gerente: 'Gerente de canal', compras: 'Compras', captura: 'Captura (cargas y ventas perdidas)', consulta: 'Consulta' }
 
@@ -172,7 +172,7 @@ export default function Admin() {
     ...(puede('admin') ? [['usuarios', 'Usuarios'], ['ia', 'Asistente'], ['bitacora', 'Bitácora']] : [])]
   return (
     <div>
-      <div className="cl-pagehead"><h1>Administración</h1></div>
+      <Encabezado titulo="Administración" sub="Catálogos, reglas de canal, equivalencias de SKU, conexión con Odoo, usuarios y uso del asistente." />
       <Pestanas valor={tab} onChange={setTab} opciones={tabs} />
       {tab === 'canales' && <Canales />}
       {tab === 'equivalencias' && <Equivalencias />}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from './api.js'
-import { useDatos, useRetardo, Cargando, Fallo, Tabla, SelCanal, Semaforo, num, pesos, fechaMx, descargarCsv } from './ui.jsx'
+import { useDatos, useRetardo, Cargando, Fallo, Tabla, SelCanal, Semaforo, Encabezado, Termino, num, pesos, fechaMx, descargarCsv } from './ui.jsx'
 
 const NOMBRE_ERP = { ODOO: 'Odoo', SAP: 'SAP', R1: 'Retail ONE' }
 
@@ -28,7 +28,7 @@ export default function Compras() {
   ]
   return (
     <div>
-      <div className="cl-pagehead"><h1>Requerimiento de compra</h1></div>
+      <Encabezado titulo="Requerimiento de compra" sub={<>Sugerencia por SKU para Compras. La línea <Termino id="urgente">urgente</Termino> repone el <Termino id="ss">stock de seguridad</Termino>; la de demanda cubre el plan. Compras tiene la última palabra.</>} />
       <div className="cl-filters">
         <div className="cl-field"><label htmlFor="ct">SKU</label><input id="ct" className="cl-input" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Parte del SKU" /></div>
         <label className="vt-check"><input type="checkbox" checked={solo} onChange={e => setSolo(e.target.checked)} />Solo SKU en alerta</label>
@@ -37,6 +37,11 @@ export default function Compras() {
         <span className="cl-spacer" />
         <button className="cl-btn" disabled={!d.datos?.filas?.length} onClick={() => descargarCsv('requerimiento_compra.csv', columnas.filter(c => c.k !== 'semaforo').map(c => ({ t: c.t, k: c.k })).concat([{ t: 'Estado', k: 'semaforo' }]), d.datos.filas)}>Descargar CSV</button>
       </div>
+      {d.datos && d.datos.filas.length > 0 && <div className="cl-kpis">
+        <div className="cl-kpi"><div className="cl-kpi__label">SKU con compra sugerida</div><div className="cl-kpi__value">{num(d.datos.filas.filter(x => x.total > 0).length, 0)}</div><div className="cl-kpi__note">de {num(d.datos.filas.length, 0)} en la vista</div></div>
+        <div className="cl-kpi"><div className="cl-kpi__label">Piezas urgentes</div><div className="cl-kpi__value">{num(d.datos.filas.reduce((a, x) => a + x.linea_urgente, 0), 0)}</div><div className="cl-kpi__note">para completar stock de seguridad</div></div>
+        <div className="cl-kpi"><div className="cl-kpi__label">Monto sugerido</div><div className="cl-kpi__value">{pesos(d.datos.filas.reduce((a, x) => a + x.monto_estimado, 0))}</div><div className="cl-kpi__note">a costo</div></div>
+      </div>}
       {f !== 1 && <p className="cl-card" role="status"><strong>Simulación:</strong> demanda del plan al {Math.round(f * 100)} %{canal ? ` solo en ${canal}` : ' en todos los canales'}. No se guarda nada.</p>}
       {d.datos && <p className="vt-nota">Total = demanda de los próximos {d.datos.cobertura_meses} meses del plan + stock de seguridad − disponible − en camino. La parte urgente es lo que falta para completar el stock de seguridad. Cortes de stock: {Object.entries(d.datos.cortes_stock).map(([k, v]) => `${NOMBRE_ERP[k] || k} ${fechaMx(v)}`).join(' · ') || 'sin datos'}.</p>}
       {d.error ? <Fallo error={d.error} onReintentar={d.reintentar} /> : d.cargando && !d.datos ? <Cargando /> :

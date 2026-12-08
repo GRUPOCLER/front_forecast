@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, puede } from './api.js'
-import { useDatos, Cargando, Fallo, Tabla, SelCanal, SubirArchivo, ErroresCarga, Modal, fechaMx, hoyIso, descargarBlob, useToast } from './ui.jsx'
+import { useDatos, Cargando, Fallo, Tabla, SelCanal, SubirArchivo, ErroresCarga, Modal, Encabezado, fechaMx, hoyIso, descargarBlob, useToast } from './ui.jsx'
 
 const NOMBRE_ERP = { ODOO: 'Odoo', SAP: 'SAP', R1: 'Retail ONE' }
 
@@ -32,7 +32,7 @@ export default function Cargas() {
   }
   return (
     <div className="vt-stack">
-      <div className="cl-pagehead"><h1>Cargas de información</h1></div>
+      <Encabezado titulo="Cargas de información" sub="Odoo se lee solo cada noche. SAP y Retail ONE se cargan cada semana con la plantilla; el responsable designado sube el archivo." />
       {fr.datos && <div className="cl-kpis">{fr.datos.map(c => (
         <div key={c.erp} className="cl-kpi"><div className="cl-kpi__label">{NOMBRE_ERP[c.erp]}</div>
           <div className="cl-kpi__value" style={{ fontSize: 20 }}>{c.ultimo_corte ? fechaMx(c.ultimo_corte) : 'Sin cargas'}</div>

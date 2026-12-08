@@ -232,3 +232,45 @@ export function SubirArchivo({ etiqueta, onArchivo, cargando, aceptar = '.xlsx,.
     </div>
   )
 }
+
+// ---- Glosario: el mismo texto en los tooltips de la app y en la Guia ----
+export const GLOSARIO = {
+  forecast: ['Forecast', 'Pronóstico estadístico calculado con la historia de ventas (más ventas perdidas). No incluye ajustes comerciales.'],
+  plan: ['Plan de demanda', 'El forecast más los ajustes comerciales aprobados. Es lo que se entrega a Compras.'],
+  p50: ['p50', 'Valor central del pronóstico: la mitad de las veces la demanda real queda arriba y la mitad abajo.'],
+  rango: ['Rango probable (p10 a p90)', 'En 8 de cada 10 meses la demanda real debería caer dentro de este rango. Si el rango es ancho, la demanda es difícil de predecir.'],
+  wape: ['Error (WAPE)', 'Diferencia absoluta entre forecast y real, dividida entre lo real. 20 % quiere decir que el forecast se equivocó por 20 piezas de cada 100 vendidas.'],
+  sesgo: ['Sesgo', 'Si es positivo, el forecast pronostica de más de forma sistemática; si es negativo, de menos. Lo ideal es cerca de 0.'],
+  abc: ['Clase ABC', 'Por valor vendido en 12 meses. A: los SKU que suman el 80 % del monto; B: el siguiente 15 %; C: el último 5 %.'],
+  xyz: ['Clase XYZ', 'Por estabilidad de la demanda. X: estable; Y: variable; Z: errática o intermitente.'],
+  ss: ['Stock de seguridad', 'Inventario mínimo que se resguarda contra imprevistos. Se define en el sistema origen (Odoo, SAP o Retail ONE); aquí solo se lee.'],
+  reorden: ['Punto de reorden', 'Stock de seguridad más la demanda esperada durante el tiempo de entrega. Si el disponible baja de aquí, hay que comprar.'],
+  cobertura: ['Cobertura', 'Cuántos meses alcanza el stock disponible con la demanda mensual del plan.'],
+  disponible: ['Disponible', 'Stock físico menos lo reservado para pedidos ya comprometidos.'],
+  atipica: ['Venta atípica', 'Venta que se sale mucho de lo normal del SKU en ese canal. Se revisa para decidir si cuenta en la historia.'],
+  perdida: ['Venta perdida', 'Demanda que no se vendió por falta de stock. Se suma a la historia para no subestimar lo que se agotó.'],
+  backorder: ['Backorder', 'Venta comprometida que se surtirá después porque no había stock.'],
+  urgente: ['Compra urgente', 'Lo que falta para completar el stock de seguridad (stock de seguridad menos disponible y en camino).'],
+}
+
+export function Termino({ id, children }) {
+  const [ver, setVer] = useState(false)
+  const g = GLOSARIO[id]
+  if (!g) return children
+  return (
+    <button type="button" className="vt-termino" aria-expanded={ver} onClick={() => setVer(v => !v)} onBlur={() => setVer(false)}
+      onMouseEnter={() => setVer(true)} onMouseLeave={() => setVer(false)}>
+      {children || g[0]}
+      {ver && <span className="vt-pop" role="tooltip"><strong>{g[0]}.</strong> {g[1]}</span>}
+    </button>
+  )
+}
+
+export function Encabezado({ titulo, sub, children }) {
+  return (
+    <div className="vt-pagehead">
+      <div className="vt-grow"><h1>{titulo}</h1>{sub && <p className="vt-sub">{sub}</p>}</div>
+      {children && <div className="vt-acciones no-print">{children}</div>}
+    </div>
+  )
+}

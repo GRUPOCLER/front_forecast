@@ -5,7 +5,7 @@ import { useDatos, Cargando, Fallo, Tabla, SelCanal, Modal, Pestanas, num, pesos
 const CLASES = [['evento_unico', 'Evento único (licitación, gobierno, Full)'], ['tendencia', 'Cambio real de tendencia'], ['promocion', 'Promoción'], ['error', 'Error de captura']]
 const TIPOS = [['licitacion', 'Licitación'], ['full', 'Envío a Full'], ['gobierno', 'Programa de gobierno'], ['extraordinaria', 'Venta extraordinaria'], ['otro', 'Otro']]
 
-function Atipicas() {
+export function Atipicas() {
   const avisar = useToast()
   const [estado, setEstado] = useState('pendiente')
   const d = useDatos(() => api.atipicas(estado), [estado])
@@ -45,7 +45,7 @@ function Atipicas() {
   )
 }
 
-function EventosLista() {
+export function EventosLista() {
   const avisar = useToast()
   const d = useDatos(() => api.eventos('abierto'), [])
   const vacio = { tipo: 'licitacion', canal: '', sku: '', cantidad: '', probabilidad: 100, fecha_estimada: '', motivo: '' }
