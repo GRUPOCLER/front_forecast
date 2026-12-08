@@ -10,6 +10,7 @@ export const puede = (...roles) => !!_user && (_user.rol === 'admin' || roles.in
 
 export function cerrarSesion() {
   _token = ''; _user = null
+  try { _cache.clear() } catch { /* aun no definida */ }
   localStorage.removeItem('fc_token'); localStorage.removeItem('fc_user')
 }
 
@@ -22,7 +23,24 @@ export class ErrorApi extends Error {
   }
 }
 
+// Cache corta de lecturas: volver a una pantalla ya vista es inmediato. Cualquier cambio (POST, PATCH, DELETE) la vacia.
+const _cache = new Map()
+const CACHE_MS = 60000
+export const vaciarCache = () => _cache.clear()
+
 async function pedir(ruta, opts = {}) {
+  const lectura = !opts.method || opts.method === 'GET'
+  if (lectura && !opts.blob && !opts.fresco) {
+    const c = _cache.get(ruta)
+    if (c && Date.now() - c.t < CACHE_MS) return c.v
+  }
+  const v = await _pedir(ruta, opts)
+  if (lectura && !opts.blob) _cache.set(ruta, { t: Date.now(), v })
+  else if (!lectura) _cache.clear()
+  return v
+}
+
+async function _pedir(ruta, opts = {}) {
   const headers = { ...(opts.headers || {}) }
   if (_token) headers.Authorization = 'Bearer ' + _token
   const esForm = opts.body instanceof FormData
@@ -67,6 +85,7 @@ export const api = {
   correr: () => pedir('/api/forecast/correr', { method: 'POST' }),
   corridas: () => pedir('/api/forecast/corridas'),
   plan: (p) => pedir('/api/forecast/plan' + q(p)),
+  series: (p) => pedir('/api/forecast/series' + q(p)),
   serie: (sku, canal) => pedir('/api/forecast/serie' + q({ sku, canal })),
   compras: (p) => pedir('/api/forecast/compras' + q(p)),
   // ajustes

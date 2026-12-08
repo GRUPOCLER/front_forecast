@@ -1,16 +1,16 @@
-import { useState } from 'react'
+import { useState, lazy, Suspense } from 'react'
 import { NavLink, Navigate, Route, Routes, Link } from 'react-router-dom'
 import { login, getUser, cerrarSesion, puede } from './api.js'
-import { ToastProvider } from './ui.jsx'
-import Tablero from './Tablero.jsx'
-import Forecast from './Forecast.jsx'
-import Compras from './Compras.jsx'
-import Reportes from './Reportes.jsx'
-import Seguimiento from './Seguimiento.jsx'
-import Cargas from './Cargas.jsx'
-import Asistente from './Asistente.jsx'
-import Admin from './Admin.jsx'
-import Guia from './Guia.jsx'
+import { ToastProvider, Cargando } from './ui.jsx'
+const Tablero = lazy(() => import('./Tablero.jsx'))
+const Forecast = lazy(() => import('./Forecast.jsx'))
+const Compras = lazy(() => import('./Compras.jsx'))
+const Reportes = lazy(() => import('./Reportes.jsx'))
+const Seguimiento = lazy(() => import('./Seguimiento.jsx'))
+const Cargas = lazy(() => import('./Cargas.jsx'))
+const Asistente = lazy(() => import('./Asistente.jsx'))
+const Admin = lazy(() => import('./Admin.jsx'))
+const Guia = lazy(() => import('./Guia.jsx'))
 
 function Pie() {
   return <footer className="vt-pie"><span>CLER Forecast · Planeación de la demanda de Grupo CLER</span><span>Realizado por el área de Transformación Digital 2026</span></footer>
@@ -65,6 +65,7 @@ export default function App() {
         <button className="cl-btn" onClick={() => { cerrarSesion(); setUser(null) }}>Salir</button>
       </header>
       <main className="cl-page">
+        <Suspense fallback={<Cargando />}>
         <Routes>
           <Route path="/tablero" element={<Tablero />} />
           <Route path="/forecast" element={<Forecast />} />
@@ -79,6 +80,7 @@ export default function App() {
           <Route path="/admin" element={puede('planeacion') ? <Admin /> : <Navigate to="/tablero" replace />} />
           <Route path="*" element={<Navigate to="/tablero" replace />} />
         </Routes>
+        </Suspense>
         <Pie />
       </main>
     </ToastProvider>

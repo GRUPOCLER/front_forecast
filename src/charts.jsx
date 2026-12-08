@@ -258,6 +258,8 @@ export function Lecturas({ items, titulo = 'Lo que dicen los datos' }) {
 // Dispersion margen (y) contra piezas (x, escala logaritmica) con los cortes que forman los 4 cuadrantes.
 export const COLOR_CUADRANTE = { estrella: 'var(--serie-1)', joya: 'var(--serie-2)', volumen: 'var(--serie-3)', revisar: 'var(--serie-otros)' }
 export function DispersionMargen({ puntos, corteX, corteY, nombres, alto = 380 }) {
+  // con muchos puntos: marcas chicas y semitransparentes para que se vea la densidad
+  const denso = puntos.length > 400
   const { ref, tip, mostrar, ocultar } = useTip()
   const W = 760, H = alto, M = { l: 56, r: 16, t: 16, b: 40 }
   const xs = puntos.map(p => Math.max(1, p.piezas))
@@ -284,8 +286,8 @@ export function DispersionMargen({ puntos, corteX, corteY, nombres, alto = 380 }
         {puntos.map(p => (
           <g key={p.sku} onMouseMove={e => mostrar(e, p.sku, [{ nombre: p.descripcion || '', valor: '' }, { nombre: 'Piezas 12 meses', valor: num(p.piezas, 0) },
             { nombre: 'Margen', valor: Math.round(p.margen * 100) + ' %' }, { nombre: 'Utilidad', valor: '$' + num(p.utilidad, 0) }, { nombre: 'Grupo', valor: nombres[p.cuadrante], color: COLOR_CUADRANTE[p.cuadrante] }])}>
-            <circle cx={X(p.piezas)} cy={Y(p.margen)} r={p.cuadrante === 'estrella' ? 6 : 4.5} fill={COLOR_CUADRANTE[p.cuadrante]} className="vz-punto" />
-            <circle cx={X(p.piezas)} cy={Y(p.margen)} r="9" fill="transparent" />
+            <circle cx={X(p.piezas)} cy={Y(p.margen)} r={denso ? 2.5 : p.cuadrante === 'estrella' ? 6 : 4.5} fill={COLOR_CUADRANTE[p.cuadrante]} fillOpacity={denso ? 0.55 : 1} className={denso ? undefined : 'vz-punto'} />
+            <circle cx={X(p.piezas)} cy={Y(p.margen)} r={denso ? 5 : 9} fill="transparent" />
           </g>
         ))}
       </svg>

@@ -185,7 +185,7 @@ function AbcXyz() {
   return (
     <div className="vt-stack">
       <Lecturas items={d.lecturas} />
-      {d.celdas.length > 0 && <div className="vt-grid2" style={{ gridTemplateColumns: 'minmax(320px, 3fr) minmax(260px, 2fr)' }}>
+      {d.celdas.length > 0 && <div className="vt-grid2 vt-grid-abc">
         <Grafica titulo="Matriz de valor y estabilidad" subtitulo={<><Termino id="abc">ABC</Termino> por monto de 12 meses y <Termino id="xyz">XYZ</Termino> por estabilidad. El color más intenso es más monto.</>}
           ayuda={<><p>Arriba a la izquierda (AX) están los productos importantes y fáciles de pronosticar. Abajo a la derecha (CZ), los de poco valor y venta errática.</p><p>Haz clic en una celda para ver la política sugerida.</p></>}
           tabla={<TablaSimple filas={d.celdas} columnas={[{ k: 'celda', t: 'Celda' }, { k: 'skus', t: 'SKU', num: true }, { k: 'monto', t: 'Monto 12 meses', num: true, f: f => pesos(f.monto) }, { k: 'politica', t: 'Política sugerida' }]} />}>

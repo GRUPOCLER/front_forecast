@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, puede } from './api.js'
 import { useDatos, useRetardo, Cargando, Fallo, Vacio, Tabla, SelCanal, Modal, GraficaSerie, Pestanas, Encabezado, Termino, num, pct, mesCorto, fechaMx, useToast, descargarCsv } from './ui.jsx'
@@ -39,50 +39,73 @@ function Detalle({ fila, periodos, onCerrar, onGuardado }) {
   )
 }
 
+const POR_PAGINA = 50
+
 function Plan() {
   const avisar = useToast()
   const [texto, setTexto] = useState('')
   const [canal, setCanal] = useState('')
+  const [abc, setAbc] = useState('')
+  const [orden, setOrden] = useState('volumen')
+  const [pagina, setPagina] = useState(1)
   const [sel, setSel] = useState(null)
   const [calculando, setCalculando] = useState(false)
+  const [exportando, setExportando] = useState(false)
   const t = useRetardo(texto)
-  const d = useDatos(() => api.plan({ texto: t, canal }), [t, canal])
-  const { filas, periodos } = useMemo(() => {
-    const por = {}, per = new Set()
-    for (const x of d.datos?.filas || []) {
-      per.add(x.periodo)
-      const k = x.sku + '|' + x.canal
-      por[k] = por[k] || { sku: x.sku, canal: x.canal, metodo: x.metodo, error_prueba: x.error_prueba, abc: x.abc, xyz: x.xyz, meses: {}, total: 0, pendientes: 0 }
-      por[k].meses[x.periodo] = x
-      por[k].total += x.plan || 0
-      if (x.ajuste_pendiente != null) por[k].pendientes += 1
-    }
-    return { filas: Object.values(por), periodos: [...per].sort() }
-  }, [d.datos])
+  const filtros = { texto: t, canal, abc, orden }
+  const d = useDatos(() => api.series({ ...filtros, pagina, por_pagina: POR_PAGINA }), [t, canal, abc, orden, pagina])
+  const cambiar = (fn) => (v) => { fn(v); setPagina(1) }
+  const periodos = d.datos?.periodos || []
+  const filas = d.datos?.series || []
+  const paginas = Math.max(1, Math.ceil((d.datos?.total || 0) / POR_PAGINA))
   async function calcular() {
     setCalculando(true)
     try { const r = await api.correr(); avisar(`Forecast calculado: ${r.series} series.`); d.reintentar() } catch (e) { avisar(e.message, 'error') } finally { setCalculando(false) }
   }
+  async function exportar() {
+    setExportando(true)
+    try {
+      const todas = []
+      for (let p = 1; p <= Math.min(paginas * POR_PAGINA / 200 + 1, 50); p++) {
+        const r = await api.series({ ...filtros, pagina: p, por_pagina: 200 })
+        todas.push(...r.series)
+        if (r.series.length < 200) break
+      }
+      descargarCsv('plan_demanda.csv', [{ t: 'SKU', k: 'sku' }, { t: 'Descripción', k: 'descripcion' }, { t: 'Canal', k: 'canal' }, { t: 'Clase', v: f => (f.abc || '') + (f.xyz || '') },
+        ...periodos.map(p => ({ t: p, v: f => f.meses[p]?.plan ?? '' })), { t: 'Total', v: f => Math.round(f.total * 10) / 10 }], todas)
+    } catch (e) { avisar(e.message, 'error') } finally { setExportando(false) }
+  }
   const columnas = [
-    { k: 'sku', t: 'SKU' }, { k: 'canal', t: 'Canal' }, { k: 'clase', t: 'Clase', v: f => (f.abc || '') + (f.xyz || ''), f: f => (f.abc || '') + (f.xyz || '') },
-    ...periodos.map(p => ({ k: p, t: mesCorto(p), num: true, v: f => f.meses[p]?.plan ?? 0,
-      f: f => { const m = f.meses[p]; return m ? <span className={m.ajustado ? 'vt-ajustado' : ''} title={m.ajustado ? `Ajustado (forecast ${num(m.p50)})` : ''}>{num(m.plan)}</span> : '-' } })),
-    { k: 'total', t: 'Total', num: true, f: f => num(f.total) },
-    { k: 'pendientes', t: 'Ajustes pend.', num: true, f: f => f.pendientes ? <span className="cl-badge cl-badge--pendiente">{f.pendientes}</span> : '' },
+    { k: 'sku', t: 'SKU', sinOrden: true, f: f => <><strong>{f.sku}</strong>{f.descripcion && <div className="vt-nota vt-desc">{f.descripcion}</div>}</> },
+    { k: 'canal', t: 'Canal', sinOrden: true, nw: true }, { k: 'clase', t: <Termino id="abc">Clase</Termino>, sinOrden: true, f: f => (f.abc || '') + (f.xyz || '') },
+    ...periodos.map(p => ({ k: p, t: mesCorto(p), num: true, sinOrden: true,
+      f: f => { const m = f.meses[p]; return m ? <span className={m.ajustado ? 'vt-ajustado' : ''} title={m.ajustado ? `Ajustado (forecast ${num(m.p50, 0)})` : `Rango probable ${num(m.p10, 0)} a ${num(m.p90, 0)}`}>{num(m.plan, 0)}</span> : '-' } })),
+    { k: 'total', t: 'Total', num: true, sinOrden: true, f: f => <strong>{num(f.total, 0)}</strong> },
+    { k: 'pendientes', t: 'Ajustes pend.', num: true, sinOrden: true, f: f => f.pendientes ? <span className="cl-badge cl-badge--pendiente">{f.pendientes}</span> : '' },
   ]
   return (
     <>
       <div className="cl-filters">
-        <div className="cl-field"><label htmlFor="ft">SKU</label><input id="ft" className="cl-input" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Escribe parte del SKU" /></div>
-        <SelCanal id="fc" valor={canal} onChange={setCanal} />
+        <div className="cl-field"><label htmlFor="ft">Buscar</label><input id="ft" className="cl-input" value={texto} onChange={e => { setTexto(e.target.value); setPagina(1) }} placeholder="SKU o descripción" /></div>
+        <SelCanal id="fc" valor={canal} onChange={cambiar(setCanal)} />
+        <div className="cl-field"><label htmlFor="fa">Clase ABC</label><select id="fa" className="cl-input" value={abc} onChange={e => cambiar(setAbc)(e.target.value)}><option value="">Todas</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></div>
+        <div className="cl-field"><label htmlFor="fo">Ordenar por</label><select id="fo" className="cl-input" value={orden} onChange={e => cambiar(setOrden)(e.target.value)}><option value="volumen">Mayor volumen</option><option value="sku">SKU</option></select></div>
         <span className="cl-spacer" />
-        <button className="cl-btn" disabled={!filas.length} onClick={() => descargarCsv('plan_demanda.csv', [{ t: 'SKU', k: 'sku' }, { t: 'Canal', k: 'canal' }, ...periodos.map(p => ({ t: p, v: f => f.meses[p]?.plan ?? '' }))], filas)}>Descargar CSV</button>
+        <button className="cl-btn" disabled={!filas.length || exportando} onClick={exportar}>{exportando ? 'Preparando...' : 'Descargar CSV'}</button>
         {puede('planeacion') && <button className="cl-btn cl-btn--primary" disabled={calculando} onClick={calcular}>{calculando ? 'Calculando...' : 'Calcular forecast'}</button>}
       </div>
-      {d.datos?.corrida && <p className="vt-nota">Forecast calculado el {fechaMx(d.datos.corrida.fecha)} con historia hasta {d.datos.corrida.ultimo_mes_cerrado}. En negritas, los meses con ajuste aprobado. Haz clic en una fila para ver la gráfica y proponer un ajuste.</p>}
+      {d.datos?.corrida && <p className="vt-nota">Forecast calculado el {fechaMx(d.datos.corrida.fecha)} con historia hasta {mesCorto(d.datos.corrida.ultimo_mes_cerrado)}. En azul, los meses con ajuste aprobado; pasa el cursor sobre un número para ver su rango probable. Haz clic en una fila para ver la gráfica y proponer un ajuste.</p>}
       {d.error ? <Fallo error={d.error} onReintentar={d.reintentar} /> : d.cargando && !d.datos ? <Cargando /> :
         !d.datos.corrida ? <Vacio titulo="Sin forecast" texto="Carga ventas (Odoo o archivos) y pulsa Calcular forecast." /> :
-          <Tabla columnas={columnas} filas={filas} buscar={false} alClic={setSel} vacio="Sin resultados con estos filtros." />}
+          <div className={d.cargando ? 'vt-atenuado' : ''}>
+            <Tabla columnas={columnas} filas={filas} buscar={false} tope={POR_PAGINA} alClic={setSel} vacio="Sin resultados con estos filtros." />
+            <div className="vt-row vt-paginas">
+              <span className="vt-nota">{num(d.datos.total, 0)} series · página {pagina} de {paginas}</span>
+              <span className="cl-spacer" />
+              <button className="cl-btn" disabled={pagina <= 1} onClick={() => setPagina(p => p - 1)}>Anterior</button>
+              <button className="cl-btn" disabled={pagina >= paginas} onClick={() => setPagina(p => p + 1)}>Siguiente</button>
+            </div>
+          </div>}
       {sel && <Detalle fila={sel} periodos={periodos} onCerrar={() => setSel(null)} onGuardado={() => { setSel(null); d.reintentar() }} />}
     </>
   )
