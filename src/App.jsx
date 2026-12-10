@@ -3,6 +3,7 @@ import { NavLink, Navigate, Route, Routes, Link } from 'react-router-dom'
 import { login, getUser, cerrarSesion, puede } from './api.js'
 import { ToastProvider, Cargando } from './ui.jsx'
 import Asistente, { AsistenteFlotante } from './Asistente.jsx'
+import { ActualizarDatos } from './Actualizar.jsx'
 const Tablero = lazy(() => import('./Tablero.jsx'))
 const Forecast = lazy(() => import('./Forecast.jsx'))
 const Compras = lazy(() => import('./Compras.jsx'))
@@ -61,6 +62,7 @@ export default function App() {
           {puede('planeacion') && <NavLink to="/admin">Administración</NavLink>}
           <NavLink to="/guia">Cómo funciona</NavLink>
         </nav>
+        <ActualizarDatos compacto />
         <span className="cl-user">{user.nombre} ({user.rol})</span>
         <button className="cl-btn" onClick={() => { cerrarSesion(); setUser(null) }}>Salir</button>
       </header>

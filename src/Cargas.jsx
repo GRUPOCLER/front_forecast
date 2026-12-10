@@ -1,3 +1,4 @@
+import { ActualizarDatos } from './Actualizar.jsx'
 import { useState } from 'react'
 import { api, puede } from './api.js'
 import { useDatos, Cargando, Fallo, Tabla, SelCanal, SubirArchivo, ErroresCarga, Modal, Encabezado, fechaMx, hoyIso, descargarBlob, useToast } from './ui.jsx'
@@ -32,7 +33,8 @@ export default function Cargas() {
   }
   return (
     <div className="vt-stack">
-      <Encabezado titulo="Cargas de información" sub="Odoo se lee solo cada noche. SAP y Retail ONE se cargan cada semana con la plantilla; el responsable designado sube el archivo." />
+      <Encabezado titulo="Cargas de información" sub="Odoo se actualiza solo cada día (o cuando lo solicitas). SAP y Retail ONE se cargan cada semana con la plantilla; el responsable designado sube el archivo." />
+      <ActualizarDatos />
       {fr.datos && <div className="cl-kpis">{fr.datos.map(c => (
         <div key={c.erp} className="cl-kpi"><div className="cl-kpi__label">{NOMBRE_ERP[c.erp]}</div>
           <div className="cl-kpi__value" style={{ fontSize: 20 }}>{c.ultimo_corte ? fechaMx(c.ultimo_corte) : 'Sin cargas'}</div>
@@ -52,9 +54,9 @@ export default function Cargas() {
           </div>
         </section>}
         {puede('planeacion') && <section className="cl-card">
-          <h2 style={{ marginTop: 0 }}>Odoo</h2>
-          <p className="cl-muted">Lee pedidos confirmados, stock, órdenes de compra abiertas y reglas de reabastecimiento. Solo lectura: no cambia nada en Odoo. Si está configurada, la tarea nocturna lo hace sola.</p>
-          <button className="cl-btn cl-btn--primary" disabled={sync} onClick={() => setConfirmar(true)}>{sync ? 'Sincronizando...' : 'Sincronizar ahora'}</button>
+          <h2 style={{ marginTop: 0 }}>Odoo: historial completo</h2>
+          <p className="cl-muted">Solo la primera vez o si se corrigieron ventas de meses viejos en Odoo: vuelve a leer 48 meses de pedidos. Para el día a día usa "Solicitar actualización" (3 meses, mucho más rápida). Solo lectura: no cambia nada en Odoo.</p>
+          <button className="cl-btn" disabled={sync} onClick={() => setConfirmar(true)}>{sync ? 'Leyendo historial...' : 'Leer historial completo'}</button>
         </section>}
       </div>
       <ErroresCarga error={error} />
@@ -69,7 +71,7 @@ export default function Cargas() {
       </section>
       {confirmar && <Modal titulo="Sincronizar Odoo" onCerrar={() => setConfirmar(false)}
         acciones={<><button className="cl-btn" onClick={() => setConfirmar(false)}>Cancelar</button><button className="cl-btn cl-btn--primary" onClick={sincronizar}>Sincronizar</button></>}>
-        <p>Se leerán 36 meses de pedidos de Odoo. Puede tardar unos minutos; no cierres la página.</p>
+        <p>Se leerán 48 meses de pedidos de Odoo (o los que existan). Puede tardar unos minutos; no cierres la página.</p>
       </Modal>}
     </div>
   )

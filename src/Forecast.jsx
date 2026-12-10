@@ -53,7 +53,7 @@ function Detalle({ fila, periodos, onCerrar, onGuardado }) {
       acciones={<><button className="cl-btn" onClick={onCerrar}>Cerrar</button>
         <button className="cl-btn" onClick={() => abrirAsistente(`¿Por qué el forecast de ${fila.sku} en ${fila.canal} se ve así? ¿Tiene temporada o tendencia, y hubo pedidos atípicos?`)}>Preguntar al asistente</button>
         {puede('planeacion', 'director', 'gerente') && <button className="cl-btn cl-btn--primary" disabled={enviando || f.cantidad === '' || f.motivo.trim().length < 5} onClick={proponer}>{enviando ? 'Enviando...' : 'Proponer ajuste'}</button>}</>}>
-      <p className="cl-muted">Método: {METODOS[fila.metodo] || fila.metodo} · error en la prueba contra meses pasados: {fila.error_prueba == null ? 'sin prueba' : pct(fila.error_prueba)} · clase {fila.abc}{fila.xyz}</p>
+      <p className="cl-muted">Método: {METODOS[fila.metodo] || fila.metodo} · error en la prueba a 12 meses contra el pasado: {fila.error_prueba == null ? 'sin prueba' : pct(fila.error_prueba)} · clase {fila.abc}{fila.xyz}</p>
       {s.error ? <Fallo error={s.error} /> : !s.datos ? <Cargando /> : <>
         <GraficaSerie historia={s.datos.historia} plan={s.datos.plan} />
         {s.datos.explicacion && <Explicacion e={s.datos.explicacion} />}

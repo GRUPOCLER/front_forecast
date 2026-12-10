@@ -81,6 +81,8 @@ export function ErroresCarga({ error }) {
 export function useDatos(fn, deps, activo = true) {
   const [s, setS] = useState({ datos: null, error: null, cargando: true })
   const [n, setN] = useState(0)
+  // al terminar una actualizacion de datos, todas las pantallas abiertas vuelven a leer
+  useEffect(() => { const f = () => setN(x => x + 1); window.addEventListener('fc:datos-actualizados', f); return () => window.removeEventListener('fc:datos-actualizados', f) }, [])
   useEffect(() => {
     if (!activo) return
     let vivo = true

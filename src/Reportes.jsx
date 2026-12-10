@@ -47,7 +47,7 @@ function Precision() {
   const { datos: d, error, reintentar } = useDatos(() => api.rPrecision(), [])
   if (error) return <Fallo error={error} onReintentar={reintentar} />
   if (!d) return <Cargando />
-  const metodos = { promedio_movil: 'Promedio móvil', suavizado: 'Suavizado', tendencia: 'Tendencia', estacional: 'Estacional', repetir_anio: 'Mismo mes del año anterior', intermitente: 'Demanda intermitente', historia_corta: 'Historia corta' }
+  const metodos = { promedio_movil: 'Promedio móvil', suavizado: 'Suavizado', tendencia: 'Tendencia', estacional: 'Estacional', holt_winters: 'Tendencia + temporada', repetir_anio: 'Mismo mes del año anterior', intermitente: 'Demanda intermitente', historia_corta: 'Historia corta' }
   return (
     <div className="vt-stack">
       <Lecturas items={d.lecturas} />
@@ -68,6 +68,13 @@ function Precision() {
           tabla={<TablaSimple columnas={[{ k: 'canal', t: 'Canal' }, { k: 'wape', t: 'Error', num: true, f: f => pct(f.wape) }]} filas={d.meses.length ? d.por_canal : d.prueba} />}>
           <BarrasH filas={(d.meses.length ? d.por_canal : d.prueba).map(x => ({ nombre: x.canal, valor: x.wape }))} formato={pct} />
         </Grafica>
+        {d.por_tendencia?.length > 0 && <Grafica titulo="¿Se queda corto o se pasa según la tendencia?" subtitulo="Sesgo de la prueba a 12 meses, por tipo de producto (ponderado por volumen)"
+          ayuda={<p>Los productos se agrupan por cómo vendieron los últimos 12 meses contra los 12 anteriores (más de 10 % de caída, estables o más de 10 % de alza). Un sesgo positivo en los que van a la baja significa que se compraría de más; uno negativo en los que van al alza, que podría faltar. Lo sano es que los tres queden cerca de 0.</p>}>
+          <TablaSimple columnas={[{ k: 'tendencia', t: 'Productos', f: f => ({ baja: 'A la baja', estable: 'Estables', alza: 'Al alza' })[f.tendencia] || f.tendencia },
+            { k: 'series', t: 'Series', num: true, f: f => num(f.series, 0) },
+            { k: 'sesgo', t: 'Sesgo', num: true, f: f => <span className={'cl-badge ' + (Math.abs(f.sesgo) < 0.1 ? 'cl-badge--completado' : 'cl-badge--pendiente')}>{f.sesgo > 0 ? '+' : ''}{pct(f.sesgo)}</span> },
+            { k: 'wape', t: 'Error', num: true, f: f => pct(f.wape) }]} filas={d.por_tendencia} />
+        </Grafica>}
         <Grafica titulo="Método elegido por serie" subtitulo="Cada SKU y canal usa el método que menos se equivocó con su propia historia.">
           <BarrasH filas={Object.entries(d.metodos).map(([k, v]) => ({ nombre: metodos[k] || k, valor: v })).sort((a, b) => b.valor - a.valor)} formato={x => num(x, 0) + ' series'} color="var(--serie-7)" />
         </Grafica>

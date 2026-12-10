@@ -1,3 +1,4 @@
+import { ActualizarDatos } from './Actualizar.jsx'
 import { Link } from 'react-router-dom'
 import { api, getUser, puede } from './api.js'
 import { useDatos, Cargando, Fallo, num, fechaMx, mesCorto, Semaforo, Termino, Encabezado } from './ui.jsx'
@@ -61,6 +62,7 @@ export default function Tablero() {
       <div className="vt-grid2">
         <section className="cl-card">
           <h3 style={{ marginTop: 0 }}>Datos al día</h3>
+          <ActualizarDatos plano />
           {d.cargas.map(c => (
             <div key={c.erp} className="vt-alerta">
               <span className={'cl-badge ' + (c.vencida ? 'cl-badge--error' : 'cl-badge--completado')}>{c.vencida ? 'Vencida' : 'Al día'}</span>

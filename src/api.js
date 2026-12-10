@@ -116,6 +116,8 @@ export const api = {
   syncOdoo: (meses) => pedir('/api/cargas/odoo' + q({ meses }), { method: 'POST' }),
   historial: () => pedir('/api/cargas/historial'),
   frescura: () => pedir('/api/cargas/frescura'),
+  actualizacion: () => pedir('/api/cargas/actualizacion', { fresco: true }),
+  actualizar: (forecast = false) => pedir('/api/cargas/actualizar', { method: 'POST', body: { forecast } }),
   // ia
   iaEstado: () => pedir('/api/ia/estado'),
   iaChat: (mensajes, contexto) => pedir('/api/ia/chat', { method: 'POST', body: { mensajes, contexto } }),

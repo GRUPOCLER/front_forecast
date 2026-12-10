@@ -147,3 +147,15 @@
 @media print{.vt-fab,.vt-panel{display:none}}
 .vt-lista{margin:0;padding-left:20px;display:grid;gap:var(--space-2);line-height:22px}
 .vt-celda-larga{display:block;min-width:220px;max-width:340px;white-space:normal}
+.vt-actualizar{display:flex;gap:var(--space-4);align-items:flex-start;flex-wrap:wrap}
+.vt-actualizar p{margin:var(--space-2) 0 0}
+.vt-act{display:inline-flex;align-items:center;gap:var(--space-2);min-height:32px;padding:0 var(--space-3);border:1px solid rgba(255,255,255,.3);border-radius:var(--radius-pill);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.vt-act:hover:not(:disabled){background:rgba(255,255,255,.1)}
+.vt-act:disabled{cursor:default;opacity:.9}
+.vt-act:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.vt-act__punto{width:8px;height:8px;border-radius:50%;background:#00b894}
+.vt-act.is-curso .vt-act__punto{background:#f2a600;animation:vt-latido 1.2s ease-in-out infinite}
+@keyframes vt-latido{50%{opacity:.3}}
+@media (max-width:900px){.vt-act{display:none}}
+@media (prefers-reduced-motion:reduce){.vt-act.is-curso .vt-act__punto{animation:none}}
+.vt-plano{padding:0 0 var(--space-3);border-bottom:1px solid var(--border);margin-bottom:var(--space-2)}

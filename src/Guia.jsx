@@ -96,11 +96,11 @@ export default function Guia() {
         <p className="cl-muted" style={{ margin: 0 }}>Cada cuatrimestre (enero, mayo y septiembre) se presenta el presupuesto con un año hacia adelante.</p><Calendario /></section>
       <section className="cl-card vz-card"><h3 style={{ margin: 0 }}>Cómo se calcula la compra</h3><Requerimiento /></section>
       <section className="cl-card vz-card"><h3 style={{ margin: 0 }}>Cómo se elige el pronóstico</h3>
-        <p>Para cada producto y canal, el sistema prueba varios métodos y se queda con el que mejor le habría atinado en el pasado: regresa en el tiempo hasta 4 veces, pronostica 3 meses y compara contra lo que pasó. Si dos empatan, gana el más sencillo.</p>
+        <p>Para cada producto y canal, el sistema prueba varios métodos y se queda con el que mejor le habría atinado en el pasado: regresa en el tiempo hasta 4 veces, pronostica los 12 meses siguientes (lo que importa para comprar) y compara contra lo que pasó. Si dos empatan, gana el más sencillo.</p>
         <ul className="vt-lista">
           <li><strong>Promedio móvil y suavizado:</strong> para productos estables; el suavizado da más peso a los meses recientes.</li>
-          <li><strong>Tendencia:</strong> para productos que van creciendo o cayendo; la tendencia se modera hacia el futuro para no proyectar crecimientos eternos.</li>
-          <li><strong>Estacional y mismo mes del año anterior:</strong> para productos con temporada (siembra, lluvias, fin de año).</li>
+          <li><strong>Tendencia:</strong> para productos que van creciendo o cayendo; la tendencia se modera un poco hacia el futuro (a 12 meses conserva cerca de 87 % del cambio) para no proyectar crecimientos eternos.</li>
+          <li><strong>Estacional:</strong> quita la temporada, proyecta la tendencia y vuelve a poner la temporada. <strong>Mismo mes del año anterior:</strong> repite el año pasado.</li>
           <li><strong>Tendencia + temporada (Holt-Winters):</strong> sigue al mismo tiempo si el producto crece y cómo se mueve en el año; tendencia y factores se actualizan cada mes.</li>
           <li><strong>Demanda intermitente:</strong> para refacciones que pasan meses sin venderse; estima cada cuánto se vende y cuánto.</li>
         </ul>
