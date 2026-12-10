@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { api } from './api.js'
-import { useDatos, Cargando, Fallo, Tabla, Segmentos, Termino, num, pesos, mesCorto, fechaMx, descargarCsv } from './ui.jsx'
+import { useDatos, Cargando, Fallo, Tabla, Segmentos, Termino, num, pesos, pesosCorto, mesCorto, fechaMx, descargarCsv, Rejilla } from './ui.jsx'
 import { Grafica, BarrasH, TablaSimple, Lecturas } from './charts.jsx'
 
 // Pedidos fuera de lo normal: quien compro y quien vendio, para acercarse y decidir si se repetira.
@@ -38,12 +38,12 @@ export default function ClientesAtipicos() {
       <p className="vt-nota">Un pedido es atípico cuando la cantidad supera por mucho el pedido típico de ese producto (mediana de los últimos 24 meses; al menos {num(x.regla.veces_mediana, 0)} veces) y su monto pasa de {pesos(x.regla.monto_minimo)}. Sirve para preguntarle al vendedor y al cliente si la compra se repetirá. Es <Termino id="atipica">distinto</Termino> de la venta atípica del mes, que mira el total del SKU.</p>
       <div className="cl-kpis">
         <div className="cl-kpi"><div className="cl-kpi__label">Pedidos atípicos</div><div className="cl-kpi__value">{num(x.total_pedidos, 0)}</div><div className="cl-kpi__note">{mesCorto(x.desde)} a {mesCorto(x.hasta)}</div></div>
-        <div className="cl-kpi"><div className="cl-kpi__label">Arriba de lo normal</div><div className="cl-kpi__value">{pesos(x.pedidos.reduce((a, p) => a + p.monto_excedente, 0))}</div><div className="cl-kpi__note">monto extra contra un pedido típico</div></div>
+        <div className="cl-kpi"><div className="cl-kpi__label">Arriba de lo normal</div><div className="cl-kpi__value">{pesosCorto(x.pedidos.reduce((a, p) => a + p.monto_excedente, 0))}</div><div className="cl-kpi__note">monto extra contra un pedido típico</div></div>
         <div className="cl-kpi"><div className="cl-kpi__label">Clientes</div><div className="cl-kpi__value">{num(x.por_cliente.length, 0)}</div><div className="cl-kpi__note">{num(x.por_cliente.filter(c => c.cliente_nuevo).length, 0)} sin compras el año anterior</div></div>
         <div className="cl-kpi"><div className="cl-kpi__label">Vendedores</div><div className="cl-kpi__value">{num(x.por_vendedor.length, 0)}</div><div className="cl-kpi__note">con al menos un pedido atípico</div></div>
       </div>
       <Lecturas items={x.lecturas} />
-      {x.total_pedidos > 0 && <div className="vt-grid-2">
+      {x.total_pedidos > 0 && <Rejilla>
         <Grafica titulo="Clientes con más compra extraordinaria" subtitulo="Monto arriba de lo normal (10 principales)"
           tabla={<TablaSimple columnas={[{ k: 'cliente', t: 'Cliente' }, { k: 'pedidos', t: 'Pedidos', num: true }, { k: 'veces_habitual', t: 'Veces su compra habitual', num: true, f: r => r.cliente_nuevo ? 'Nuevo' : r.veces_habitual != null ? `${num(r.veces_habitual, 1)}×` : '-' }, { k: 'monto_excedente', t: 'Arriba de lo normal', num: true, f: r => pesos(r.monto_excedente) }, { k: 'vendedores', t: 'Vendedor', f: r => r.vendedores.join(', ') }]} filas={x.por_cliente} />}
           ayuda={<p>Cada barra es lo que el cliente compró por encima del pedido típico de cada producto. En la tabla, "veces su compra habitual" compara lo que compró en el periodo contra su promedio mensual del año anterior.</p>}>
@@ -54,7 +54,7 @@ export default function ClientesAtipicos() {
           ayuda={<p>Ayuda a saber con quién hablar: el vendedor sabe si fue un proyecto único, una licitación o un cliente que empezará a comprar más.</p>}>
           <BarrasH filas={top(x.por_vendedor, 'vendedor')} formato={pesos} color="var(--serie-2)" />
         </Grafica>
-      </div>}
+      </Rejilla>}
       <Tabla columnas={columnas} filas={pedidos} vacio="Sin pedidos atípicos con esos filtros." placeholder="Cliente, SKU, pedido..." />
     </div>
   )

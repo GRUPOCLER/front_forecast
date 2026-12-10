@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback, useMemo, createContext, useContext } from 'react'
+import { Children, useState, useEffect, useCallback, useMemo, createContext, useContext } from 'react'
 import { api } from './api.js'
 
 export const num = (n, d = 1) => n == null ? '-' : new Intl.NumberFormat('es-MX', { maximumFractionDigits: d }).format(n)
 export const pesos = (n) => n == null ? '-' : new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(n)
+export const pesosCorto = (v) => v == null ? '-' : Math.abs(v) >= 1e6 ? '$' + (v / 1e6).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + ' M' : pesos(v)
 export const pct = (n) => n == null ? '-' : new Intl.NumberFormat('es-MX', { style: 'percent', maximumFractionDigits: 0 }).format(n)
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
@@ -74,6 +75,16 @@ export function ErroresCarga({ error }) {
     <div className="cl-card" role="alert" style={{ borderColor: 'var(--danger)', marginTop: 12 }}>
       <p className="cl-error">{error.message}</p>
       {error.lista?.length > 0 && <ul style={{ margin: '8px 0 0 18px' }}>{error.lista.map((e, i) => <li key={i} className="cl-muted">{e}</li>)}</ul>}
+    </div>
+  )
+}
+
+// Rejilla responsive (Bootstrap): una columna en celular y tableta, dos en escritorio (abc: la primera mas ancha).
+export function Rejilla({ children, abc = false }) {
+  const hijos = Children.toArray(children).filter(Boolean)
+  return (
+    <div className="row g-3 mb-3">
+      {hijos.map((h, i) => <div key={i} className={'col-12 ' + (abc ? (i === 0 ? 'col-xl-7' : 'col-xl-5') : 'col-xl-6')}>{h}</div>)}
     </div>
   )
 }

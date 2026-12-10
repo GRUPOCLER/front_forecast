@@ -92,7 +92,7 @@ export function AsistenteFlotante() {
   return (
     <>
       {!c.abierto && <button type="button" className="vt-fab no-print" onClick={() => abrirAsistente()} aria-label="Abrir el asistente del forecast">
-        <span aria-hidden="true" className="vt-fab__icono">?</span><span>Asistente</span>
+        <span aria-hidden="true" className="vt-fab__icono">?</span><span className="d-none d-sm-inline">Asistente</span>
       </button>}
       {c.abierto && <aside className="vt-panel no-print" role="dialog" aria-modal="false" aria-label="Asistente del forecast">
         <header className="vt-panel__head">

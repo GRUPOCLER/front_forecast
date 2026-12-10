@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, puede } from './api.js'
-import { useDatos, useRetardo, Cargando, Fallo, Tabla, Modal, Pestanas, Encabezado, SubirArchivo, ErroresCarga, useCanales, olvidarCanales, num, pesos, fechaMx, descargarBlob, useToast, Segmentos } from './ui.jsx'
+import { useDatos, useRetardo, Cargando, Fallo, Tabla, Modal, Pestanas, Encabezado, SubirArchivo, ErroresCarga, useCanales, olvidarCanales, num, pesos, fechaMx, descargarBlob, useToast, Segmentos, pesosCorto } from './ui.jsx'
 import { Lecturas } from './charts.jsx'
 
 const ROLES = { admin: 'Administrador', planeacion: 'Planeación', director: 'Director comercial', gerente: 'Gerente de canal', compras: 'Compras', captura: 'Captura (cargas y ventas perdidas)', consulta: 'Consulta' }
@@ -36,7 +36,6 @@ function Usuarios() {
   )
 }
 
-const pesosCorto = (v) => Math.abs(v) >= 1e6 ? '$' + (v / 1e6).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + ' M' : pesos(v)
 const TIPO_TXT = { vendedor: 'Vendedor', equipo: 'Equipo de ventas', etiqueta: 'Etiqueta', cliente: 'Excepción por cliente' }
 
 // Selector de canal en linea: cambiar el valor guarda la regla y reasigna las ventas al momento.
@@ -47,6 +46,21 @@ function SelCanalRegla({ tipo, valor, actual, canales, onCambio, ocupado }) {
       <option value="">{tipo === 'cliente' ? 'Sin excepción' : 'Sin asignar'}</option>
       {canales.map(c => <option key={c.id} value={c.nombre}>{c.nombre}</option>)}
     </select>
+  )
+}
+
+// Celda de asignacion: el nombre arriba y su selector abajo (no se enciman en pantallas angostas)
+function Asignar({ tipo, valores, vacio, canales, onCambio, ocupado, actual = '' }) {
+  if (!valores.length) return <span className="cl-muted">{vacio}</span>
+  return (
+    <div className="d-flex flex-column gap-2">
+      {valores.map(v => (
+        <div key={v} className="d-flex flex-column gap-1">
+          <span className="vt-asig-nombre text-truncate" title={v}>{v}</span>
+          <SelCanalRegla tipo={tipo} valor={v} actual={actual} canales={canales} onCambio={onCambio} ocupado={ocupado} />
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -119,9 +133,9 @@ function Canales() {
           {vista === 'sin' && <><p className="cl-help">Clientes cuyas ventas no tienen canal. Lo ideal es asignar su vendedor o su equipo (cubre a todos sus clientes); la excepción por cliente es para casos especiales.</p>
             <Tabla filas={d.sin_canal} vacio="Todas las ventas tienen canal." placeholder="Cliente, equipo o etiqueta"
               columnas={[{ k: 'cliente', t: 'Cliente' }, { k: 'monto', t: 'Venta', num: true, f: x => pesos(x.monto) },
-                { k: 'equipos', t: 'Equipo de ventas', f: x => x.equipos.length ? x.equipos.map(e => <span key={e} className="vt-nw">{e} <SelCanalRegla tipo="equipo" valor={e} actual="" canales={canales} onCambio={cambiar} ocupado={ocupado} /></span>) : <span className="cl-muted">sin equipo</span> },
-                { k: 'vendedores', t: 'Vendedor', f: x => x.vendedores.length ? x.vendedores.map(e => <span key={e} className="vt-nw">{e} <SelCanalRegla tipo="vendedor" valor={e} actual="" canales={canales} onCambio={cambiar} ocupado={ocupado} /></span>) : <span className="cl-muted">sin vendedor</span> },
-                { k: 'exc', t: 'Excepción', sinOrden: true, f: x => <SelCanalRegla tipo="cliente" valor={x.cliente} actual="" canales={canales} onCambio={cambiar} ocupado={ocupado} /> }]} /></>}
+                { k: 'vendedores', t: 'Asignar su vendedor', sinOrden: true, f: x => <Asignar tipo="vendedor" valores={x.vendedores} vacio="sin vendedor" canales={canales} onCambio={cambiar} ocupado={ocupado} /> },
+                { k: 'equipos', t: 'o su equipo de ventas', sinOrden: true, f: x => <Asignar tipo="equipo" valores={x.equipos} vacio="sin equipo" canales={canales} onCambio={cambiar} ocupado={ocupado} /> },
+                { k: 'exc', t: 'o una excepción', sinOrden: true, f: x => <SelCanalRegla tipo="cliente" valor={x.cliente} actual="" canales={canales} onCambio={cambiar} ocupado={ocupado} /> }]} /></>}
           {vista === 'conflictos' && <><p className="cl-help">El cliente trae etiquetas que apuntan a canales distintos y ni su vendedor ni su equipo tienen canal. Hoy queda en el canal de la etiqueta con mayor prioridad; elige el correcto con una excepción.</p>
             <Tabla filas={d.conflictos} vacio="Sin conflictos." placeholder="Cliente, equipo o etiqueta"
               columnas={[{ k: 'cliente', t: 'Cliente' }, { k: 'monto', t: 'Venta', num: true, f: x => pesos(x.monto) }, { k: 'etiquetas', t: 'Etiquetas', f: x => x.etiquetas.join(', ') },

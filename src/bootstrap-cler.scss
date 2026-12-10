@@ -1,0 +1,21 @@
+// Bootstrap 5 reducido para CLER: solo la cuadricula responsive y unas cuantas utilidades de acomodo.
+// No trae reboot ni componentes, para no pisar la identidad CLER UI (cler-ui.css manda en colores, tipografia y piezas).
+@import "bootstrap/scss/functions";
+$enable-negative-margins: false;
+$spacer: 8px;
+$spacers: (0: 0, 1: 4px, 2: 8px, 3: 12px, 4: 16px, 5: 24px);
+$grid-gutter-width: 16px;
+@import "bootstrap/scss/variables";
+@import "bootstrap/scss/maps";
+@import "bootstrap/scss/mixins";
+@import "bootstrap/scss/utilities";
+$utilities: map-get-multiple($utilities, (
+  "display", "flex", "flex-direction", "flex-grow", "flex-shrink", "flex-wrap",
+  "justify-content", "align-items", "align-self", "gap", "row-gap", "column-gap",
+  "margin-top", "margin-bottom", "width", "text-align", "white-space", "overflow"
+));
+@import "bootstrap/scss/containers";
+@import "bootstrap/scss/grid";
+@import "bootstrap/scss/helpers/text-truncation";
+@import "bootstrap/scss/helpers/visually-hidden";
+@import "bootstrap/scss/utilities/api";

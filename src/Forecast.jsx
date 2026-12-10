@@ -3,7 +3,7 @@ import { abrirAsistente, fijarContexto } from './chat.js'
 import { PerfilAnual, Grafica, TablaSimple, Lecturas, Columnas } from './charts.jsx'
 import { useSearchParams } from 'react-router-dom'
 import { api, puede } from './api.js'
-import { useDatos, useRetardo, Cargando, Fallo, Vacio, Tabla, SelCanal, Modal, GraficaSerie, Pestanas, Encabezado, Termino, Segmentos, num, pct, pesos, mesCorto, fechaMx, useToast, descargarCsv } from './ui.jsx'
+import { useDatos, useRetardo, Cargando, Fallo, Vacio, Tabla, SelCanal, Modal, GraficaSerie, Pestanas, Encabezado, Termino, Segmentos, num, pct, pesos, pesosCorto, mesCorto, fechaMx, useToast, descargarCsv } from './ui.jsx'
 
 const METODOS = { promedio_movil: 'Promedio móvil', suavizado: 'Suavizado', tendencia: 'Tendencia', estacional: 'Estacional', holt_winters: 'Tendencia + temporada (Holt-Winters)', repetir_anio: 'Mismo mes año anterior', intermitente: 'Demanda intermitente', historia_corta: 'Historia corta', sin_historia: 'Sin historia' }
 
@@ -197,7 +197,6 @@ function Corridas() {
   )
 }
 
-const pesosCorto = (v) => Math.abs(v) >= 1e6 ? '$' + (v / 1e6).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + ' M' : pesos(v)
 const numCorto = (v) => Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString('es-MX', { maximumFractionDigits: 2 }) + ' M' : num(v, 0)
 
 function General({ irACanal }) {

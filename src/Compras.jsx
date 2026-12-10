@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from './api.js'
-import { useDatos, useRetardo, Cargando, Fallo, Tabla, SelCanal, Semaforo, EstadoPolitica, ESTADOS_POLITICA, Segmentos, Encabezado, Termino, num, pesos, fechaMx, descargarCsv } from './ui.jsx'
+import { useDatos, useRetardo, Cargando, Fallo, Tabla, SelCanal, Semaforo, EstadoPolitica, ESTADOS_POLITICA, Segmentos, Encabezado, Termino, num, pesos, pesosCorto, fechaMx, descargarCsv } from './ui.jsx'
 
 const NOMBRE_ERP = { ODOO: 'Odoo', SAP: 'SAP', R1: 'Retail ONE' }
 const VEREDICTO = { rentable: ['cl-badge--completado', 'Rentable'], marginal: ['cl-badge--pendiente', 'Marginal'], no_rentable: ['cl-badge--error', 'No rentable'], sin_dato: ['cl-badge--neutro', 'Sin dato'] }
@@ -112,14 +112,14 @@ export default function Compras() {
           <button key={k} type="button" className={'cl-kpi vt-kpi-boton' + (estado === k ? ' is-activo' : '')} aria-pressed={estado === k} onClick={() => { setEstado(estado === k ? '' : k); if (estado !== k) setSolo(false) }}>
             <div className="cl-kpi__label">{ESTADOS_POLITICA[k]}</div>
             <div className="cl-kpi__value">{num(conteo[k]?.n || 0, 0)}</div>
-            <div className="cl-kpi__note">{k === 'sobreinventario' ? `${pesos(conteo[k]?.monto || 0)} detenidos` : k === 'urge_anticipar' ? 'adelantar embarque' : `${pesos(conteo[k]?.monto || 0)} a comprar`}</div>
+            <div className="cl-kpi__note">{k === 'sobreinventario' ? `${pesosCorto(conteo[k]?.monto || 0)} detenidos` : k === 'urge_anticipar' ? 'adelantar embarque' : `${pesosCorto(conteo[k]?.monto || 0)} a comprar`}</div>
           </button>
         ))}
       </div>}
       {d.datos && vista === 'odoo' && d.datos.filas.length > 0 && <div className="cl-kpis">
         <div className="cl-kpi"><div className="cl-kpi__label">SKU con compra sugerida</div><div className="cl-kpi__value">{num(d.datos.filas.filter(x => x.total > 0).length, 0)}</div><div className="cl-kpi__note">de {num(d.datos.filas.length, 0)} en la vista</div></div>
         <div className="cl-kpi"><div className="cl-kpi__label">Piezas urgentes</div><div className="cl-kpi__value">{num(d.datos.filas.reduce((a, x) => a + x.linea_urgente, 0), 0)}</div><div className="cl-kpi__note">para completar stock de seguridad</div></div>
-        <div className="cl-kpi"><div className="cl-kpi__label">Monto sugerido</div><div className="cl-kpi__value">{pesos(d.datos.filas.reduce((a, x) => a + x.monto_estimado, 0))}</div><div className="cl-kpi__note">a costo</div></div>
+        <div className="cl-kpi"><div className="cl-kpi__label">Monto sugerido</div><div className="cl-kpi__value">{pesosCorto(d.datos.filas.reduce((a, x) => a + x.monto_estimado, 0))}</div><div className="cl-kpi__note">a costo</div></div>
       </div>}
       {f !== 1 && <p className="cl-card" role="status"><strong>Simulación:</strong> demanda del plan al {Math.round(f * 100)} %{canal ? ` solo en ${canal}` : ' en todos los canales'}. No se guarda nada.</p>}
       {d.datos && vista === 'politica' && <p className="vt-nota">Cada SKU tiene su propio <Termino id="ns_optimo">nivel de servicio</Termino> según su margen y lo que cuesta guardarlo. El stock de seguridad usa el error real del forecast y la variación del tiempo de entrega. Se compra hasta el máximo respetando <Termino id="moq">MOQ</Termino> y múltiplo. Los parámetros están en Administración &gt; Política de inventario. Nada se escribe en Odoo.</p>}

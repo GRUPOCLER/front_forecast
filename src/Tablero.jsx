@@ -1,7 +1,7 @@
 import { ActualizarDatos } from './Actualizar.jsx'
 import { Link } from 'react-router-dom'
 import { api, getUser, puede } from './api.js'
-import { useDatos, Cargando, Fallo, num, fechaMx, mesCorto, Semaforo, Termino, Encabezado } from './ui.jsx'
+import { useDatos, Cargando, Fallo, num, fechaMx, mesCorto, Semaforo, Termino, Encabezado, Rejilla } from './ui.jsx'
 import { Grafica, Columnas, Lecturas, TablaSimple } from './charts.jsx'
 
 const NOMBRE_ERP = { ODOO: 'Odoo', SAP: 'SAP', R1: 'Retail ONE' }
@@ -59,7 +59,7 @@ export default function Tablero() {
           <Columnas datos={serie} series={r.datos.canales} corte={12} alto={230} />
         </Grafica>
       </>}
-      <div className="vt-grid2">
+      <Rejilla>
         <section className="cl-card">
           <h3 style={{ marginTop: 0 }}>Datos al día</h3>
           <ActualizarDatos plano />
@@ -84,7 +84,7 @@ export default function Tablero() {
             </div>
           ))}
         </section>
-      </div>
+      </Rejilla>
     </div>
   )
 }

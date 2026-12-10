@@ -1,7 +1,7 @@
 import { ActualizarDatos } from './Actualizar.jsx'
 import { useState } from 'react'
 import { api, puede } from './api.js'
-import { useDatos, Cargando, Fallo, Tabla, SelCanal, SubirArchivo, ErroresCarga, Modal, Encabezado, fechaMx, hoyIso, descargarBlob, useToast } from './ui.jsx'
+import { useDatos, Cargando, Fallo, Tabla, SelCanal, SubirArchivo, ErroresCarga, Modal, Encabezado, fechaMx, hoyIso, descargarBlob, useToast, Rejilla } from './ui.jsx'
 
 const NOMBRE_ERP = { ODOO: 'Odoo', SAP: 'SAP', R1: 'Retail ONE' }
 
@@ -39,7 +39,7 @@ export default function Cargas() {
         <div key={c.erp} className="cl-kpi"><div className="cl-kpi__label">{NOMBRE_ERP[c.erp]}</div>
           <div className="cl-kpi__value" style={{ fontSize: 20 }}>{c.ultimo_corte ? fechaMx(c.ultimo_corte) : 'Sin cargas'}</div>
           <div className="cl-kpi__note"><span className={'cl-badge ' + (c.vencida ? 'cl-badge--error' : 'cl-badge--completado')}>{c.vencida ? 'Vencida' : 'Al día'}</span></div></div>))}</div>}
-      <div className="vt-grid2">
+      <Rejilla>
         {puede('planeacion', 'captura') && <section className="cl-card">
           <h2 style={{ marginTop: 0 }}>Archivo semanal SAP o Retail ONE</h2>
           <p className="cl-muted">Una sola plantilla con las hojas VENTAS, STOCK, OC y SEGURIDAD (cada hoja es opcional). Si el archivo trae un error, no se guarda nada.</p>
@@ -58,7 +58,7 @@ export default function Cargas() {
           <p className="cl-muted">Solo la primera vez o si se corrigieron ventas de meses viejos en Odoo: vuelve a leer 48 meses de pedidos. Para el día a día usa "Solicitar actualización" (3 meses, mucho más rápida). Solo lectura: no cambia nada en Odoo.</p>
           <button className="cl-btn" disabled={sync} onClick={() => setConfirmar(true)}>{sync ? 'Leyendo historial...' : 'Leer historial completo'}</button>
         </section>}
-      </div>
+      </Rejilla>
       <ErroresCarga error={error} />
       {res && <div className="cl-card" role="status"><strong>Última carga:</strong> <Resumen r={res} />
         {res.sin_homologar?.length > 0 && <p className="vt-nota">SKU sin homologar (regístralos en Administración &gt; Equivalencias): {res.sin_homologar.slice(0, 30).join(', ')}{res.sin_homologar.length > 30 ? '...' : ''}</p>}</div>}

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from './api.js'
-import { useDatos, useRetardo, Cargando, Fallo, Pestanas, Encabezado, Termino, Tabla, SelCanal, num, pesos, pct, mesCorto, fechaMx, descargarCsv } from './ui.jsx'
+import { useDatos, useRetardo, Cargando, Fallo, Pestanas, Encabezado, Termino, Tabla, SelCanal, num, pesos, pct, mesCorto, fechaMx, descargarCsv, Rejilla } from './ui.jsx'
 import { Grafica, Columnas, Lineas, BarrasH, MatrizABCXYZ, Indicador, Lecturas, TablaSimple, SERIES, DispersionMargen, COLOR_CUADRANTE } from './charts.jsx'
 import { Semaforo } from './ui.jsx'
 
@@ -63,7 +63,7 @@ function Precision() {
               { k: 'wape', t: 'Error', num: true, f: f => pct(f.wape) }, { k: 'sesgo', t: 'Sesgo', num: true, f: f => pct(f.sesgo) },
               { k: 'cobertura', t: 'Dentro del rango', num: true, f: f => f.cobertura == null ? '-' : pct(f.cobertura) }]} filas={d.meses} /></>}
       </Grafica>}
-      <div className="vt-grid2">
+      <Rejilla>
         <Grafica titulo={d.meses.length ? 'Error por canal (meses cerrados)' : 'Error estimado por canal'} subtitulo={d.meses.length ? 'Últimos 12 meses' : 'Prueba contra meses pasados del forecast vigente'}
           tabla={<TablaSimple columnas={[{ k: 'canal', t: 'Canal' }, { k: 'wape', t: 'Error', num: true, f: f => pct(f.wape) }]} filas={d.meses.length ? d.por_canal : d.prueba} />}>
           <BarrasH filas={(d.meses.length ? d.por_canal : d.prueba).map(x => ({ nombre: x.canal, valor: x.wape }))} formato={pct} />
@@ -78,7 +78,7 @@ function Precision() {
         <Grafica titulo="Método elegido por serie" subtitulo="Cada SKU y canal usa el método que menos se equivocó con su propia historia.">
           <BarrasH filas={Object.entries(d.metodos).map(([k, v]) => ({ nombre: metodos[k] || k, valor: v })).sort((a, b) => b.valor - a.valor)} formato={x => num(x, 0) + ' series'} color="var(--serie-7)" />
         </Grafica>
-      </div>
+      </Rejilla>
     </div>
   )
 }
@@ -91,7 +91,7 @@ function Inventario() {
   return (
     <div className="vt-stack">
       <Lecturas items={d.lecturas} />
-      <div className="vt-grid2">
+      <Rejilla>
         <Grafica titulo="SKU por cobertura" subtitulo={<>Cuántos meses alcanza el <Termino id="disponible">disponible</Termino> con la demanda del plan</>}
           ayuda={<p>Lo sano para maquinaria y refacciones de importación suele estar entre 3 y 6 meses. Abajo hay riesgo de quiebre; arriba, capital detenido.</p>}>
           <BarrasH filas={d.cubetas.map(c => ({ nombre: c.nombre, valor: c.skus, color: col[c.cubeta] }))} formato={x => num(x, 0) + ' SKU'} />
@@ -99,7 +99,7 @@ function Inventario() {
         <Grafica titulo="Valor del inventario por cobertura" subtitulo={`A costo. Total ${pesosC(d.valor_total)}`}>
           <BarrasH filas={d.cubetas.map(c => ({ nombre: c.nombre, valor: c.valor, color: col[c.cubeta] }))} formato={pesosC} />
         </Grafica>
-      </div>
+      </Rejilla>
       <Grafica titulo="Stock de seguridad de Odoo contra el sugerido" subtitulo="Sugerido = nivel de servicio por clase x variación mensual de la demanda x raíz del tiempo de entrega"
         ayuda={<><p>El stock de seguridad protege contra la parte de la demanda que no se puede predecir. Mientras más varía la venta de un producto y más tarda en llegar, más resguardo necesita.</p>
           <p>Nivel de servicio objetivo: clase A 97 %, B 95 %, C 90 % (probabilidad de no quedarse sin stock mientras llega la compra). "Bajo" es menos de 70 % del sugerido; "alto", más de 150 %.</p>
@@ -110,7 +110,7 @@ function Inventario() {
         {d.ss_bajo.length > 0 && <><h4 style={{ margin: '12px 0 4px' }}>Prioridad: menor al sugerido (estrellas y clase A primero)</h4>
           <TablaSimple filas={d.ss_bajo.slice(0, 10)} columnas={[{ k: 'sku', t: 'SKU' }, { k: 'clase', t: 'Clase' }, { k: 'cuadrante', t: 'Grupo', f: f => NOMBRES_CUAD[f.cuadrante] || '-' }, { k: 'ss_actual', t: 'En Odoo', num: true, f: f => num(f.ss_actual, 0) }, { k: 'ss_sugerido', t: 'Sugerido', num: true, f: f => num(f.ss_sugerido, 0) }, { k: 'semaforo', t: 'Stock', f: f => <Semaforo valor={f.semaforo} /> }]} /></>}
       </Grafica>
-      <div className="vt-grid2">
+      <Rejilla>
         <Grafica titulo="Mayor valor detenido" subtitulo={`Más de ${d.exceso_meses} meses de cobertura o sin demanda en el plan`}
           acciones={<button className="cl-btn cl-btn--ghost" onClick={() => descargarCsv('exceso_inventario.csv', [{ t: 'SKU', k: 'sku' }, { t: 'Descripción', k: 'descripcion' }, { t: 'Disponible', k: 'disponible' }, { t: 'Cobertura meses', k: 'cobertura_meses' }, { t: 'Valor', k: 'valor' }], d.exceso)}>CSV</button>}>
           {d.exceso.length ? <TablaSimple filas={d.exceso.slice(0, 10)} columnas={[{ k: 'sku', t: 'SKU' }, { k: 'disponible', t: 'Disponible', num: true, f: f => num(f.disponible) },
@@ -120,7 +120,7 @@ function Inventario() {
           {d.riesgo.length ? <TablaSimple filas={d.riesgo.slice(0, 10)} columnas={[{ k: 'sku', t: 'SKU' }, { k: 'disponible', t: 'Disponible', num: true, f: f => num(f.disponible) },
             { k: 'demanda_mensual', t: 'Demanda al mes', num: true, f: f => num(f.demanda_mensual) }, { k: 'cobertura_meses', t: 'Meses', num: true, f: f => num(f.cobertura_meses) }]} /> : <p className="cl-muted">Ningún SKU en riesgo.</p>}
         </Grafica>
-      </div>
+      </Rejilla>
     </div>
   )
 }
@@ -140,14 +140,14 @@ function Perdidas() {
         tabla={<TablaSimple columnas={[{ k: 'periodo', t: 'Mes', f: f => mesCorto(f.periodo) }, { k: 'perdida', t: 'Perdidas', num: true }, { k: 'backorder', t: 'Backorder', num: true }, { k: 'monto', t: 'Monto perdido', num: true, f: f => pesos(f.monto) }]} filas={d.por_mes} />}>
         <Columnas datos={d.por_mes.map(m => ({ periodo: m.periodo, 'Venta perdida': m.perdida, Backorder: m.backorder }))} series={['Venta perdida', 'Backorder']} alto={220} />
       </Grafica>
-      <div className="vt-grid2">
+      <Rejilla>
         <Grafica titulo="Por motivo" subtitulo="Monto de venta perdida">
           {d.por_motivo.length ? <BarrasH filas={d.por_motivo.map(x => ({ nombre: x.nombre, valor: x.monto }))} formato={pesosC} /> : <p className="cl-muted">Sin datos.</p>}
         </Grafica>
         <Grafica titulo="Por canal" subtitulo="Monto de venta perdida">
           {d.por_canal.length ? <BarrasH filas={d.por_canal.map(x => ({ nombre: x.canal, valor: x.monto }))} formato={pesosC} color="var(--serie-2)" /> : <p className="cl-muted">Sin datos.</p>}
         </Grafica>
-      </div>
+      </Rejilla>
       {d.top_skus.length > 0 && <Grafica titulo="SKU con más venta perdida" subtitulo="Candidatos a subir su stock de seguridad">
         <TablaSimple filas={d.top_skus} columnas={[{ k: 'sku', t: 'SKU' }, { k: 'descripcion', t: 'Descripción' }, { k: 'cantidad', t: 'Piezas', num: true, f: f => num(f.cantidad) }, { k: 'monto', t: 'Monto', num: true, f: f => pesos(f.monto) }]} />
       </Grafica>}
@@ -233,7 +233,7 @@ function AbcXyz() {
   return (
     <div className="vt-stack">
       <Lecturas items={d.lecturas} />
-      {d.celdas.length > 0 && <div className="vt-grid2 vt-grid-abc">
+      {d.celdas.length > 0 && <Rejilla abc>
         <Grafica titulo="Matriz de valor y estabilidad" subtitulo={<><Termino id="abc">ABC</Termino> por monto de 12 meses y <Termino id="xyz">XYZ</Termino> por estabilidad. El color más intenso es más monto.</>}
           ayuda={<><p>Arriba a la izquierda (AX) están los productos importantes y fáciles de pronosticar. Abajo a la derecha (CZ), los de poco valor y venta errática.</p><p>Haz clic en una celda para ver la política sugerida.</p></>}
           tabla={<TablaSimple filas={d.celdas} columnas={[{ k: 'celda', t: 'Celda' }, { k: 'skus', t: 'SKU', num: true }, { k: 'monto', t: 'Monto 12 meses', num: true, f: f => pesos(f.monto) }, { k: 'politica', t: 'Política sugerida' }]} />}>
@@ -245,7 +245,7 @@ function AbcXyz() {
           <p style={{ lineHeight: '22px' }}><strong>Política sugerida:</strong> {c.politica}</p>
           {c.ejemplos.length > 0 && <p className="vt-nota">Ejemplos: {c.ejemplos.join(', ')}</p>}
         </section>}
-      </div>}
+      </Rejilla>}
     </div>
   )
 }

@@ -63,7 +63,7 @@ export default function App() {
           <NavLink to="/guia">Cómo funciona</NavLink>
         </nav>
         <ActualizarDatos compacto />
-        <span className="cl-user">{user.nombre} ({user.rol})</span>
+        <span className="cl-user d-none d-md-inline">{user.nombre} ({user.rol})</span>
         <button className="cl-btn" onClick={() => { cerrarSesion(); setUser(null) }}>Salir</button>
       </header>
       <main className="cl-page">
