@@ -87,6 +87,7 @@ export const api = {
   marcarOficial: (id) => pedir(`/api/forecast/corridas/${id}/oficial`, { method: 'POST' }),
   plan: (p) => pedir('/api/forecast/plan' + q(p)),
   series: (p) => pedir('/api/forecast/series' + q(p)),
+  general: () => pedir('/api/forecast/general'),
   serie: (sku, canal) => pedir('/api/forecast/serie' + q({ sku, canal })),
   compras: (p) => pedir('/api/forecast/compras' + q(p)),
   // ajustes
