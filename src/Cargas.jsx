@@ -11,7 +11,7 @@ function Resumen({ r }) {
   return <>{partes.join(' · ')}{r.sin_canal ? ` · ${r.sin_canal} sin canal` : ''}{r.sin_homologar_total ? ` · ${r.sin_homologar_total} SKU sin homologar` : ''}</>
 }
 
-const MOTIVOS = { servicio: 'Servicios', no_inventariable: 'No inventariables', categoria_excluida: 'Categorías excluidas (activos fijos)', codigo_excluido: 'Códigos excluidos (anticipos)', sin_producto: 'Líneas sin producto' }
+const MOTIVOS = { no_comercializable: 'No se pueden vender (activos fijos y uso interno)', servicio: 'Servicios', no_inventariable: 'No inventariables', categoria_excluida: 'Categorías excluidas (activos fijos)', codigo_excluido: 'Códigos excluidos (anticipos)', sin_producto: 'Líneas sin producto' }
 
 // Lo que se dejo fuera de la venta y por que, para validar el filtro de productos comercializables
 function Excluidas({ e }) {
