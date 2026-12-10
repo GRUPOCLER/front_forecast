@@ -95,6 +95,25 @@ export default function Guia() {
       <section className="cl-card vz-card"><h3 style={{ margin: 0 }}>Calendario de cada mes</h3>
         <p className="cl-muted" style={{ margin: 0 }}>Cada cuatrimestre (enero, mayo y septiembre) se presenta el presupuesto con un año hacia adelante.</p><Calendario /></section>
       <section className="cl-card vz-card"><h3 style={{ margin: 0 }}>Cómo se calcula la compra</h3><Requerimiento /></section>
+      <section className="cl-card vz-card"><h3 style={{ margin: 0 }}>Cómo se elige el pronóstico</h3>
+        <p>Para cada producto y canal, el sistema prueba varios métodos y se queda con el que mejor le habría atinado en el pasado: regresa en el tiempo hasta 4 veces, pronostica 3 meses y compara contra lo que pasó. Si dos empatan, gana el más sencillo.</p>
+        <ul className="vt-lista">
+          <li><strong>Promedio móvil y suavizado:</strong> para productos estables; el suavizado da más peso a los meses recientes.</li>
+          <li><strong>Tendencia:</strong> para productos que van creciendo o cayendo; la tendencia se modera hacia el futuro para no proyectar crecimientos eternos.</li>
+          <li><strong>Estacional y mismo mes del año anterior:</strong> para productos con temporada (siembra, lluvias, fin de año).</li>
+          <li><strong>Tendencia + temporada (Holt-Winters):</strong> sigue al mismo tiempo si el producto crece y cómo se mueve en el año; tendencia y factores se actualizan cada mes.</li>
+          <li><strong>Demanda intermitente:</strong> para refacciones que pasan meses sin venderse; estima cada cuánto se vende y cuánto.</li>
+        </ul>
+        <p>En el detalle de cada SKU (Forecast) está el <strong>año típico</strong> del producto y la cuenta <strong>tendencia × temporada</strong> mes por mes. Referencia: Canela, Alegre e Ibarra, <em>Quantitative Methods for Management</em> (2019), capítulos 10 a 13.</p>
+      </section>
+      <section className="cl-card vz-card"><h3 style={{ margin: 0 }}>Política de inventario sugerida</h3>
+        <p>Cada SKU tiene su propio nivel de servicio. Si quedarse sin pieza cuesta mucho (margen alto) y guardarla cuesta poco, conviene un nivel alto; si es al revés, uno más bajo. Con ese nivel, el error real del forecast y la variación del tiempo de entrega se calculan el stock de seguridad, el mínimo y el máximo. Se compra hasta el máximo respetando MOQ y múltiplo.</p>
+        <ul className="vt-lista">
+          <li><strong>Quiebre:</strong> existencia en cero con demanda. <strong>Urge anticipar:</strong> hay OC, pero llega tarde. <strong>Crítico:</strong> ya se consumió el stock de seguridad. <strong>Ordenar:</strong> en punto de reorden. <strong>Sobreinventario:</strong> arriba del máximo + 20 %.</li>
+          <li><strong>Rentabilidad:</strong> margen anual entre el costo de tenerlo guardado. Menos de 1× = guardarlo se come el margen.</li>
+          <li>Los parámetros (costo de mantener, piso y techo de servicio, tolerancias) están en Administración &gt; Política de inventario. Basado en la hoja Inv_Compras v4.3.</li>
+        </ul>
+      </section>
       <section className="cl-card vz-card"><h3 style={{ margin: 0 }}>Qué hace cada quien</h3>
         <div className="cl-tablewrap"><table className="cl-table"><thead><tr><th>Rol</th><th>En la plataforma</th></tr></thead><tbody>
           <tr><td>Planeación de la demanda</td><td>Calcula el forecast, revisa atípicas, aprueba ajustes, entrega a Compras.</td></tr>

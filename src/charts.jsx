@@ -295,3 +295,40 @@ export function DispersionMargen({ puntos, corteX, corteY, nombres, alto = 380, 
     </div>
   )
 }
+
+
+// Perfil del anio tipico: un factor por mes calendario contra la linea de referencia 1.0 (= promedio).
+const INICIALES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+export function PerfilAnual({ factores, alto = 200 }) {
+  const { ref, tip, mostrar, ocultar } = useTip()
+  const W = 760, H = alto, M = { l: 44, r: 12, t: 14, b: 26 }
+  const ticks = ticksLimpios(Math.max(1.2, ...factores))
+  const max = ticks[ticks.length - 1] || 1
+  const banda = (W - M.l - M.r) / 12
+  const ancho = Math.min(24, banda * 0.62)
+  const Y = (v) => H - M.b - (v / max) * (H - M.t - M.b)
+  return (
+    <div ref={ref} className="vz-wrap" onMouseLeave={ocultar}>
+      <svg className="vt-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Factor de temporada por mes">
+        {ticks.map(t => <g key={t}><line x1={M.l} x2={W - M.r} y1={Y(t)} y2={Y(t)} className="vz-grid" /><text x={M.l - 8} y={Y(t) + 3} textAnchor="end" className="vz-eje">{t.toLocaleString('es-MX', { maximumFractionDigits: 2 })}×</text></g>)}
+        {factores.map((f, i) => {
+          const cx = M.l + banda * i + banda / 2, y = Y(f), h = Math.max(0, Y(0) - y), r = Math.min(4, h, ancho / 2), x = cx - ancho / 2
+          const d = h <= 0 ? '' : `M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + ancho - r} Q${x + ancho},${y} ${x + ancho},${y + r} V${y + h} Z`
+          return (
+            <g key={i}>
+              {d && <path d={d} fill={f >= 1 ? SERIES[0] : SERIES[1]} />}
+              <text x={cx} y={H - 8} textAnchor="middle" className="vz-eje">{INICIALES[i]}</text>
+              <rect x={M.l + banda * i} y={M.t} width={banda} height={H - M.t - M.b} fill="transparent"
+                onMouseMove={e => mostrar(e, INICIALES[i], [{ nombre: 'Factor', valor: f.toLocaleString('es-MX', { maximumFractionDigits: 2 }) + '×' },
+                  { nombre: f >= 1 ? 'Arriba de la tendencia' : 'Abajo de la tendencia', valor: Math.abs(Math.round((f - 1) * 100)) + ' %' }])} />
+            </g>
+          )
+        })}
+        <line x1={M.l} x2={W - M.r} y1={Y(1)} y2={Y(1)} className="vz-ref" />
+        <text x={W - M.r} y={Y(1) - 4} textAnchor="end" className="vz-eje">promedio 1.0×</text>
+        <line x1={M.l} x2={W - M.r} y1={Y(0)} y2={Y(0)} className="vz-base" />
+      </svg>
+      <Tip tip={tip} />
+    </div>
+  )
+}

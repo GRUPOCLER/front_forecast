@@ -2,13 +2,13 @@ import { useState, lazy, Suspense } from 'react'
 import { NavLink, Navigate, Route, Routes, Link } from 'react-router-dom'
 import { login, getUser, cerrarSesion, puede } from './api.js'
 import { ToastProvider, Cargando } from './ui.jsx'
+import Asistente, { AsistenteFlotante } from './Asistente.jsx'
 const Tablero = lazy(() => import('./Tablero.jsx'))
 const Forecast = lazy(() => import('./Forecast.jsx'))
 const Compras = lazy(() => import('./Compras.jsx'))
 const Reportes = lazy(() => import('./Reportes.jsx'))
 const Seguimiento = lazy(() => import('./Seguimiento.jsx'))
 const Cargas = lazy(() => import('./Cargas.jsx'))
-const Asistente = lazy(() => import('./Asistente.jsx'))
 const Admin = lazy(() => import('./Admin.jsx'))
 const Guia = lazy(() => import('./Guia.jsx'))
 
@@ -83,6 +83,7 @@ export default function App() {
         </Suspense>
         <Pie />
       </main>
+      <AsistenteFlotante />
     </ToastProvider>
   )
 }

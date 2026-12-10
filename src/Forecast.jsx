@@ -1,9 +1,37 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { abrirAsistente, fijarContexto } from './chat.js'
+import { PerfilAnual, Grafica, TablaSimple, Lecturas } from './charts.jsx'
 import { useSearchParams } from 'react-router-dom'
 import { api, puede } from './api.js'
 import { useDatos, useRetardo, Cargando, Fallo, Vacio, Tabla, SelCanal, Modal, GraficaSerie, Pestanas, Encabezado, Termino, num, pct, mesCorto, fechaMx, useToast, descargarCsv } from './ui.jsx'
 
-const METODOS = { promedio_movil: 'Promedio móvil', suavizado: 'Suavizado', tendencia: 'Tendencia', estacional: 'Estacional', repetir_anio: 'Mismo mes año anterior', intermitente: 'Demanda intermitente', historia_corta: 'Historia corta', sin_historia: 'Sin historia' }
+const METODOS = { promedio_movil: 'Promedio móvil', suavizado: 'Suavizado', tendencia: 'Tendencia', estacional: 'Estacional', holt_winters: 'Tendencia + temporada (Holt-Winters)', repetir_anio: 'Mismo mes año anterior', intermitente: 'Demanda intermitente', historia_corta: 'Historia corta', sin_historia: 'Sin historia' }
+
+const MES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const x2 = (v) => v.toLocaleString('es-MX', { maximumFractionDigits: 2 }) + '×'
+
+// Por que este numero: tendencia (sin temporada) x factor del mes = resultado.
+function Explicacion({ e }) {
+  return (
+    <div className="vt-explica">
+      <h3 className="vt-subtitulo">Por qué el sistema pronostica esto</h3>
+      <Lecturas items={e.lecturas} />
+      {e.con_temporada && (
+        <Grafica titulo="Año típico del producto" subtitulo="Cuánto vende cada mes contra su tendencia (1.0× = un mes normal)"
+          ayuda={<p>Cada barra es el factor de temporada de ese mes. Las barras azules son meses arriba de lo normal y las naranjas, abajo. Se recalculan cada mes con la venta nueva (método Holt-Winters).</p>}
+          tabla={<TablaSimple columnas={[{ k: 'm', t: 'Mes' }, { k: 'f', t: 'Factor', num: true }]} filas={e.factores.map((f, i) => ({ m: MES_LARGO[i], f: x2(f) }))} />}>
+          <PerfilAnual factores={e.factores} />
+        </Grafica>
+      )}
+      <details className="vt-detalles">
+        <summary>Ver la cuenta mes por mes: tendencia × temporada</summary>
+        <TablaSimple columnas={[{ k: 'mes', t: 'Mes', f: r => MES_LARGO[r.mes] }, { k: 'tendencia', t: 'Tendencia', num: true, f: r => num(r.tendencia, 1) },
+          { k: 'factor', t: 'Temporada', num: true, f: r => x2(r.factor) }, { k: 'resultado', t: 'Resultado', num: true, f: r => num(r.resultado, 0) }]} filas={e.futuro} />
+        <p className="cl-help">Es la lectura estadística de la historia. El plan oficial puede diferir si el sistema eligió otro método que le atinó mejor en la prueba contra meses pasados, o si hay ajustes aprobados.</p>
+      </details>
+    </div>
+  )
+}
 
 function Detalle({ fila, periodos, onCerrar, onGuardado }) {
   const avisar = useToast()
@@ -11,6 +39,7 @@ function Detalle({ fila, periodos, onCerrar, onGuardado }) {
   const [f, setF] = useState({ periodo: periodos[0], cantidad: '', motivo: '', referencia: '' })
   const [enviando, setEnviando] = useState(false)
   const actual = fila.meses[f.periodo]
+  useEffect(() => { fijarContexto({ sku: fila.sku, canal: fila.canal }); return () => fijarContexto({}) }, [fila.sku, fila.canal])
   async function proponer() {
     setEnviando(true)
     try {
@@ -22,9 +51,13 @@ function Detalle({ fila, periodos, onCerrar, onGuardado }) {
   return (
     <Modal titulo={`${fila.sku} · ${fila.canal}`} onCerrar={onCerrar} ancho={780}
       acciones={<><button className="cl-btn" onClick={onCerrar}>Cerrar</button>
+        <button className="cl-btn" onClick={() => abrirAsistente(`¿Por qué el forecast de ${fila.sku} en ${fila.canal} se ve así? ¿Tiene temporada o tendencia, y hubo pedidos atípicos?`)}>Preguntar al asistente</button>
         {puede('planeacion', 'director', 'gerente') && <button className="cl-btn cl-btn--primary" disabled={enviando || f.cantidad === '' || f.motivo.trim().length < 5} onClick={proponer}>{enviando ? 'Enviando...' : 'Proponer ajuste'}</button>}</>}>
       <p className="cl-muted">Método: {METODOS[fila.metodo] || fila.metodo} · error en la prueba contra meses pasados: {fila.error_prueba == null ? 'sin prueba' : pct(fila.error_prueba)} · clase {fila.abc}{fila.xyz}</p>
-      {s.error ? <Fallo error={s.error} /> : !s.datos ? <Cargando /> : <GraficaSerie historia={s.datos.historia} plan={s.datos.plan} />}
+      {s.error ? <Fallo error={s.error} /> : !s.datos ? <Cargando /> : <>
+        <GraficaSerie historia={s.datos.historia} plan={s.datos.plan} />
+        {s.datos.explicacion && <Explicacion e={s.datos.explicacion} />}
+      </>}
       {puede('planeacion', 'director', 'gerente') && (
         <div className="cl-formgrid" style={{ marginTop: 16 }}>
           <div className="cl-field"><label htmlFor="ap">Mes</label>

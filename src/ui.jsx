@@ -20,6 +20,15 @@ export function hoyIso() {
 }
 
 // Semaforo de stock: siempre con palabras.
+const POL = {
+  quiebre: ['cl-badge--error', 'Quiebre: ordenar ya'], urge_anticipar: ['cl-badge--error', 'Urge anticipar'], critico: ['cl-badge--error', 'Crítico'],
+  ordenar: ['cl-badge--pendiente', 'Ordenar'], ok: ['cl-badge--completado', 'OK'], sobreinventario: ['cl-badge--neutro', 'Sobreinventario'], sin_dato: ['cl-badge--neutro', 'Sin dato'],
+}
+export const ESTADOS_POLITICA = Object.fromEntries(Object.entries(POL).map(([k, v]) => [k, v[1]]))
+export function EstadoPolitica({ valor }) {
+  const [c, t] = POL[valor] || ['cl-badge--neutro', valor]
+  return <span className={'cl-badge ' + c}>{t}</span>
+}
 const SEM = { sin_stock: ['cl-badge--error', 'Sin stock'], en_seguridad: ['cl-badge--error', 'En stock de seguridad'], reordenar: ['cl-badge--pendiente', 'Reordenar'], ok: ['cl-badge--completado', 'Bien'] }
 export function Semaforo({ valor }) {
   const [c, t] = SEM[valor] || ['cl-badge--neutro', valor]
@@ -235,6 +244,12 @@ export function SubirArchivo({ etiqueta, onArchivo, cargando, aceptar = '.xlsx,.
 
 // ---- Glosario: el mismo texto en los tooltips de la app y en la Guia ----
 export const GLOSARIO = {
+  ns_optimo: ['Nivel de servicio óptimo', 'Probabilidad de no quedarte sin pieza mientras llega la compra. Se calcula por SKU: sube cuando el margen es alto (quedarte sin pieza cuesta mucho) y baja cuando guardarla cuesta mucho.'],
+  minimo: ['Mínimo (punto de reorden)', 'Demanda durante el tiempo de entrega + stock de seguridad. Si lo que tienes más lo que viene en camino baja de aquí, toca comprar.'],
+  maximo: ['Máximo (nivel objetivo)', 'Hasta dónde se compra: demanda del tiempo de entrega más un periodo de revisión, más el stock de seguridad.'],
+  rentabilidad: ['Rentabilidad del inventario', 'Margen que deja el SKU en un año entre lo que cuesta tenerlo guardado. Menos de 1× significa que guardarlo se come su margen.'],
+  moq: ['MOQ', 'Cantidad mínima que acepta el proveedor por pedido. Si se necesita menos, se compra el mínimo y la diferencia se marca como sobrecompra.'],
+  posicion: ['Posición de inventario', 'Lo disponible hoy más lo que viene en camino.'],
   forecast: ['Forecast', 'Pronóstico estadístico calculado con la historia de ventas (más ventas perdidas). No incluye ajustes comerciales.'],
   plan: ['Plan de demanda', 'El forecast más los ajustes comerciales aprobados. Es lo que se entrega a Compras.'],
   p50: ['p50', 'Valor central del pronóstico: la mitad de las veces la demanda real queda arriba y la mitad abajo.'],

@@ -98,6 +98,8 @@ export const api = {
   eventoCrear: (b) => pedir('/api/eventos', { method: 'POST', body: b }),
   eventoCerrar: (id) => pedir(`/api/eventos/${id}/cerrar`, { method: 'POST' }),
   atipicas: (estado) => pedir('/api/eventos/atipicas' + q({ estado })),
+  atipicaClientes: (id) => pedir(`/api/eventos/atipicas/${id}/clientes`),
+  rClientesAtipicos: (meses) => pedir('/api/reportes/clientes-atipicos' + q({ meses })),
   atipicasDetectar: () => pedir('/api/eventos/atipicas/detectar', { method: 'POST' }),
   atipicaRevisar: (id, b) => pedir(`/api/eventos/atipicas/${id}/revisar`, { method: 'POST', body: b }),
   // ventas perdidas
@@ -116,7 +118,7 @@ export const api = {
   frescura: () => pedir('/api/cargas/frescura'),
   // ia
   iaEstado: () => pedir('/api/ia/estado'),
-  iaChat: (mensajes) => pedir('/api/ia/chat', { method: 'POST', body: { mensajes } }),
+  iaChat: (mensajes, contexto) => pedir('/api/ia/chat', { method: 'POST', body: { mensajes, contexto } }),
   iaUso: () => pedir('/api/ia/uso'),
   // admin
   canales: () => pedir('/api/admin/canales'),
@@ -132,6 +134,10 @@ export const api = {
   equivalenciasPlantilla: () => pedir('/api/admin/equivalencias/plantilla', { blob: true }),
   equivalenciasCargar: (a) => pedir('/api/admin/equivalencias/cargar', { method: 'POST', body: archivo(a) }),
   productos: (texto) => pedir('/api/admin/productos' + q({ q: texto })),
+  parametros: () => pedir('/api/admin/parametros'),
+  parametrosGuardar: (b) => pedir('/api/admin/parametros', { method: 'PUT', body: b }),
+  productosPlantilla: () => pedir('/api/admin/productos/plantilla', { blob: true }),
+  productosCargar: (a) => pedir('/api/admin/productos/cargar', { method: 'POST', body: archivo(a) }),
   productoEditar: (sku, b) => pedir(`/api/admin/productos/${encodeURIComponent(sku)}`, { method: 'PATCH', body: b }),
   usuarios: () => pedir('/api/auth/usuarios'),
   usuarioGuardar: (b) => pedir('/api/auth/usuarios', { method: 'POST', body: b }),

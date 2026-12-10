@@ -16,12 +16,18 @@ export function Atipicas() {
   async function guardar() {
     try { await api.atipicaRevisar(rev.a.id, { clasificacion: rev.clase, nota: rev.nota }); avisar('Revisión guardada.'); setRev(null); d.reintentar() } catch (e) { avisar(e.message, 'error') }
   }
+  const [quien, setQuien] = useState(null)
+  async function verQuien(a) {
+    setQuien({ a, filas: null })
+    try { setQuien({ a, filas: await api.atipicaClientes(a.id) }) } catch (e) { avisar(e.message, 'error'); setQuien(null) }
+  }
   const columnas = [
     { k: 'sku', t: 'SKU' }, { k: 'canal', t: 'Canal' }, { k: 'periodo', t: 'Mes', f: a => mesCorto(a.periodo) },
     { k: 'cantidad', t: 'Vendido', num: true, f: a => num(a.cantidad) }, { k: 'esperado', t: 'Normal', num: true, f: a => num(a.esperado) },
     { k: 'monto', t: 'Monto', num: true, f: a => pesos(a.monto) },
     { k: 'direccion', t: 'Tipo', f: a => a.direccion === 'alta' ? 'Muy alta' : 'Muy baja' },
     { k: 'notificada', t: 'Aviso previo (política 12)', f: a => a.notificada ? <span className="cl-badge cl-badge--completado">Avisada</span> : <span className="cl-badge cl-badge--error">No avisada</span> },
+    { k: 'quien', t: '', sinOrden: true, f: a => <button className="cl-btn cl-btn--ghost" onClick={() => verQuien(a)}>¿Quién compró?</button> },
     ...(estado === 'pendiente' && puede('planeacion') ? [{ k: 'acc', t: '', sinOrden: true, f: a => <button className="cl-btn" onClick={() => setRev({ a, clase: 'evento_unico', nota: '' })}>Revisar</button> }]
       : [{ k: 'clasificacion', t: 'Clasificación' }, { k: 'efecto', t: 'Efecto', f: a => a.efecto === 'topar' ? 'Se toma lo normal' : 'Se conserva' }, { k: 'nota', t: 'Nota' }]),
   ]
@@ -34,6 +40,12 @@ export function Atipicas() {
       </div>
       <p className="vt-nota">Una venta es atípica cuando se sale mucho de lo normal del SKU en ese canal. Mientras no se revise, el forecast la usa tal cual.</p>
       {d.error ? <Fallo error={d.error} onReintentar={d.reintentar} /> : !d.datos ? <Cargando /> : <Tabla columnas={columnas} filas={d.datos} vacio="Nada por revisar." />}
+      {quien && <Modal titulo={`Quién compró ${quien.a.sku} · ${quien.a.canal} · ${mesCorto(quien.a.periodo)}`} onCerrar={() => setQuien(null)} acciones={<button className="cl-btn" onClick={() => setQuien(null)}>Cerrar</button>}>
+        {!quien.filas ? <Cargando /> : quien.filas.length === 0 ? <p>Sin detalle de clientes para ese mes.</p> : <>
+          <p>Principales clientes del mes y su vendedor. Si uno solo concentra la venta, pregunta si fue algo único o si se repetirá.</p>
+          <Tabla buscar={false} filas={quien.filas} columnas={[{ k: 'cliente', t: 'Cliente' }, { k: 'vendedor', t: 'Vendedor' }, { k: 'cantidad', t: 'Piezas', num: true, f: r => num(r.cantidad) }, { k: 'participacion', t: 'Del total del mes', num: true, f: r => `${Math.round(r.participacion * 100)} %` }, { k: 'monto', t: 'Monto', num: true, f: r => pesos(r.monto) }]} />
+        </>}
+      </Modal>}
       {rev && <Modal titulo={`${rev.a.sku} · ${rev.a.canal} · ${mesCorto(rev.a.periodo)}`} onCerrar={() => setRev(null)}
         acciones={<><button className="cl-btn" onClick={() => setRev(null)}>Cancelar</button><button className="cl-btn cl-btn--primary" disabled={rev.nota.trim().length < 5} onClick={guardar}>Guardar revisión</button></>}>
         <p>Se vendieron <strong>{num(rev.a.cantidad)}</strong> cuando lo normal es <strong>{num(rev.a.esperado)}</strong>.</p>
