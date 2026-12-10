@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, puede } from './api.js'
-import { useDatos, Cargando, Fallo, Tabla, SelCanal, Modal, Pestanas, num, pesos, mesCorto, fechaMx, useToast } from './ui.jsx'
+import { useDatos, Cargando, Fallo, Tabla, SelCanal, Modal, num, pesos, mesCorto, fechaMx, useToast } from './ui.jsx'
 
 const CLASES = [['evento_unico', 'Evento único (licitación, gobierno, Full)'], ['tendencia', 'Cambio real de tendencia'], ['promocion', 'Promoción'], ['error', 'Error de captura']]
 const TIPOS = [['licitacion', 'Licitación'], ['full', 'Envío a Full'], ['gobierno', 'Programa de gobierno'], ['extraordinaria', 'Venta extraordinaria'], ['otro', 'Otro']]
@@ -91,16 +91,5 @@ export function EventosLista() {
         <div className="cl-field"><label htmlFor="em">Motivo</label><textarea id="em" className="cl-input" value={f.motivo} onChange={e => setF({ ...f, motivo: e.target.value })} /></div>
       </Modal>}
     </>
-  )
-}
-
-export default function Eventos() {
-  const [tab, setTab] = useState('atipicas')
-  return (
-    <div>
-      <div className="cl-pagehead"><h1>Ventas atípicas y eventos</h1></div>
-      <Pestanas valor={tab} onChange={setTab} opciones={[['atipicas', 'Ventas atípicas'], ['eventos', 'Eventos avisados']]} />
-      {tab === 'atipicas' ? <Atipicas /> : <EventosLista />}
-    </div>
   )
 }

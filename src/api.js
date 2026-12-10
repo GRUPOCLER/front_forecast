@@ -126,13 +126,8 @@ export const api = {
   // admin
   canales: () => pedir('/api/admin/canales'),
   canalGuardar: (b) => pedir('/api/admin/canales', { method: 'POST', body: b }),
-  mapeo: () => pedir('/api/admin/mapeo'),
-  mapeoGuardar: (b) => pedir('/api/admin/mapeo', { method: 'POST', body: b }),
-  mapeoBorrar: (id) => pedir(`/api/admin/mapeo/${id}`, { method: 'DELETE' }),
-  odooValores: () => pedir('/api/admin/odoo/valores'),
   odooEstado: () => pedir('/api/admin/odoo/estado'),
   odooDiagnostico: () => pedir('/api/admin/odoo/diagnostico'),
-  sinCanal: () => pedir('/api/admin/sin-canal'),
   canalesMapa: () => pedir('/api/admin/canales/mapa'),
   canalOrden: (manda) => pedir('/api/admin/canales/orden', { method: 'PUT', body: { manda } }),
   canalRegla: (b) => pedir('/api/admin/canales/regla', { method: 'PUT', body: b }),

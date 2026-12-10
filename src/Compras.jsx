@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from './api.js'
 import { useDatos, useRetardo, Cargando, Fallo, Tabla, SelCanal, Semaforo, EstadoPolitica, ESTADOS_POLITICA, Segmentos, Encabezado, Termino, num, pesos, pesosCorto, fechaMx, descargarCsv } from './ui.jsx'
@@ -29,30 +29,16 @@ export default function Compras() {
   const t = useRetardo(texto)
   const fd = useRetardo(factor)
   const f = Math.max(0, Number(fd) || 0) / 100
-  const d = useDatos(() => api.compras({ texto: t, solo_alertas: solo, solo_estrellas: estrellas, factor: f === 1 ? '' : f, canal_factor: f === 1 ? '' : canal }), [t, solo, estrellas, f, canal])
+  const [limite, setLimite] = useState(300)
+  const consulta = (lim) => ({ texto: t, solo_alertas: solo, solo_estrellas: estrellas, factor: f === 1 ? '' : f, canal_factor: f === 1 ? '' : canal, vista, estado: vista === 'politica' ? estado : '', limite: lim })
+  const d = useDatos(() => api.compras(consulta(limite)), [t, solo, estrellas, f, canal, vista, estado, limite])
+  const [bajando, setBajando] = useState(false)
   const cambiarVista = (v) => { const n = new URLSearchParams(sp); n.set('vista', v); setSp(n, { replace: true }) }
 
-  const filas = useMemo(() => {
-    let x = d.datos?.filas || []
-    if (vista === 'politica') {
-      if (solo) x = x.filter(r => !['ok', 'sin_dato'].includes(r.politica.estado))
-      if (estado) x = x.filter(r => r.politica.estado === estado)
-      const orden = Object.keys(ESTADOS_POLITICA)
-      x = [...x].sort((a, b) => orden.indexOf(a.politica.estado) - orden.indexOf(b.politica.estado) || (a.cuadrante !== 'estrella') - (b.cuadrante !== 'estrella') || b.politica.valor_compra - a.politica.valor_compra)
-    }
-    return x
-  }, [d.datos, vista, solo, estado])
-
-  const conteo = useMemo(() => {
-    const c = {}
-    for (const r of d.datos?.filas || []) {
-      const k = r.politica.estado
-      c[k] = c[k] || { n: 0, monto: 0 }
-      c[k].n += 1
-      c[k].monto += k === 'sobreinventario' ? r.politica.valor_exceso : r.politica.valor_compra
-    }
-    return c
-  }, [d.datos])
+  // el servidor ya filtra, ordena y cuenta; aqui solo se muestra
+  const filas = d.datos?.filas || []
+  const conteo = d.datos?.conteo || {}
+  const resumen = d.datos?.resumen
 
   const colOdoo = [
     { k: 'semaforo', t: 'Estado', f: x => <Semaforo valor={x.semaforo} /> },
@@ -105,7 +91,10 @@ export default function Compras() {
         <div className="cl-field"><label htmlFor="cf">Simular demanda (%)</label><input id="cf" type="number" min="0" max="500" step="5" className="cl-input" value={factor} onChange={e => setFactor(e.target.value)} /></div>
         {f !== 1 && <SelCanal id="cc" etiqueta="Aplicar a" valor={canal} onChange={setCanal} />}
         <span className="cl-spacer" />
-        <button className="cl-btn" disabled={!filas.length} onClick={() => descargarCsv(vista === 'odoo' ? 'compra_reglas_odoo.csv' : 'compra_politica_sugerida.csv', csv, filas)}>Descargar CSV</button>
+        <button className="cl-btn" disabled={!filas.length || bajando} onClick={async () => {
+          setBajando(true)
+          try { const todo = await api.compras(consulta(0)); descargarCsv(vista === 'odoo' ? 'compra_reglas_odoo.csv' : 'compra_politica_sugerida.csv', csv, todo.filas) } finally { setBajando(false) }
+        }}>{bajando ? 'Preparando...' : 'Descargar CSV'}</button>
       </div>
       {d.datos && vista === 'politica' && <div className="cl-kpis">
         {kpis.map(k => (
@@ -116,16 +105,22 @@ export default function Compras() {
           </button>
         ))}
       </div>}
-      {d.datos && vista === 'odoo' && d.datos.filas.length > 0 && <div className="cl-kpis">
-        <div className="cl-kpi"><div className="cl-kpi__label">SKU con compra sugerida</div><div className="cl-kpi__value">{num(d.datos.filas.filter(x => x.total > 0).length, 0)}</div><div className="cl-kpi__note">de {num(d.datos.filas.length, 0)} en la vista</div></div>
-        <div className="cl-kpi"><div className="cl-kpi__label">Piezas urgentes</div><div className="cl-kpi__value">{num(d.datos.filas.reduce((a, x) => a + x.linea_urgente, 0), 0)}</div><div className="cl-kpi__note">para completar stock de seguridad</div></div>
-        <div className="cl-kpi"><div className="cl-kpi__label">Monto sugerido</div><div className="cl-kpi__value">{pesosCorto(d.datos.filas.reduce((a, x) => a + x.monto_estimado, 0))}</div><div className="cl-kpi__note">a costo</div></div>
+      {resumen && vista === 'odoo' && resumen.filas > 0 && <div className="cl-kpis">
+        <div className="cl-kpi"><div className="cl-kpi__label">SKU con compra sugerida</div><div className="cl-kpi__value">{num(resumen.con_compra, 0)}</div><div className="cl-kpi__note">de {num(resumen.filas, 0)} en la vista</div></div>
+        <div className="cl-kpi"><div className="cl-kpi__label">Piezas urgentes</div><div className="cl-kpi__value">{num(resumen.urgentes, 0)}</div><div className="cl-kpi__note">para completar stock de seguridad</div></div>
+        <div className="cl-kpi"><div className="cl-kpi__label">Monto sugerido</div><div className="cl-kpi__value">{pesosCorto(resumen.monto)}</div><div className="cl-kpi__note">a costo</div></div>
       </div>}
       {f !== 1 && <p className="cl-card" role="status"><strong>Simulación:</strong> demanda del plan al {Math.round(f * 100)} %{canal ? ` solo en ${canal}` : ' en todos los canales'}. No se guarda nada.</p>}
       {d.datos && vista === 'politica' && <p className="vt-nota">Cada SKU tiene su propio <Termino id="ns_optimo">nivel de servicio</Termino> según su margen y lo que cuesta guardarlo. El stock de seguridad usa el error real del forecast y la variación del tiempo de entrega. Se compra hasta el máximo respetando <Termino id="moq">MOQ</Termino> y múltiplo. Los parámetros están en Administración &gt; Política de inventario. Nada se escribe en Odoo.</p>}
       {d.datos && vista === 'odoo' && <p className="vt-nota">Total = demanda de los próximos {d.datos.cobertura_meses} meses del plan + stock de seguridad − disponible − en camino. La parte urgente es lo que falta para completar el stock de seguridad. Cortes de stock: {Object.entries(d.datos.cortes_stock).map(([k, v]) => `${NOMBRE_ERP[k] || k} ${fechaMx(v)}`).join(' · ') || 'sin datos'}.</p>}
       {d.error ? <Fallo error={d.error} onReintentar={d.reintentar} /> : d.cargando && !d.datos ? <Cargando /> :
-        <Tabla columnas={columnas} filas={filas} vacio={solo ? 'Ningún SKU requiere acción.' : 'Sin resultados.'} />}
+        <>
+          <Tabla columnas={columnas} filas={filas} vacio={solo ? 'Ningún SKU requiere acción.' : 'Sin resultados.'} />
+          {d.datos.total_filas > filas.length && <div className="d-flex align-items-center gap-3 mt-2">
+            <span className="vt-nota">Se muestran los {num(filas.length, 0)} más urgentes de {num(d.datos.total_filas, 0)}. El CSV trae todos.</span>
+            <button className="cl-btn" onClick={() => setLimite(l => l + 500)}>Cargar 500 más</button>
+          </div>}
+        </>}
     </div>
   )
 }

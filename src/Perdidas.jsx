@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, puede } from './api.js'
-import { useDatos, Cargando, Fallo, Tabla, SelCanal, Modal, Pestanas, SubirArchivo, ErroresCarga, num, fechaMx, hoyIso, descargarBlob, useToast } from './ui.jsx'
+import { useDatos, Cargando, Fallo, Tabla, SelCanal, Modal, SubirArchivo, ErroresCarga, num, fechaMx, hoyIso, descargarBlob, useToast } from './ui.jsx'
 
 const MOTIVOS = [['sin_stock', 'Sin stock'], ['apartado_otro_canal', 'Apartado para otro canal'], ['llegada_lejana', 'La mercancía llega muy tarde'], ['otro', 'Otro']]
 
@@ -81,16 +81,5 @@ export function Semanas() {
         { k: 'cerrada', t: 'Estado', f: s => s.cerrada ? <span className="cl-badge cl-badge--completado">Cerrada por {s.cerrado_por}</span>
           : puede('planeacion', 'captura') ? <button className="cl-btn" onClick={() => cerrar(s.semana)}>Cerrar semana</button> : <span className="cl-badge cl-badge--pendiente">Sin cerrar</span> }]} />
     </>
-  )
-}
-
-export default function Perdidas() {
-  const [tab, setTab] = useState('registros')
-  return (
-    <div>
-      <div className="cl-pagehead"><h1>Ventas perdidas y backorders</h1></div>
-      <Pestanas valor={tab} onChange={setTab} opciones={[['registros', 'Registros'], ['semanas', 'Cierre semanal']]} />
-      {tab === 'registros' ? <Registros /> : <Semanas />}
-    </div>
   )
 }

@@ -245,11 +245,16 @@ export function GraficaSerie({ historia, plan }) {
   )
 }
 
+// Selector de archivo con la apariencia de CLER (el control nativo del navegador queda oculto)
+let _idArchivo = 0
 export function SubirArchivo({ etiqueta, onArchivo, cargando, aceptar = '.xlsx,.csv' }) {
   const [a, setA] = useState(null)
+  const [id] = useState(() => 'archivo-' + (++_idArchivo))
   return (
-    <div className="vt-archivo">
-      <input type="file" accept={aceptar} aria-label={etiqueta} onChange={e => setA(e.target.files[0] || null)} />
+    <div className="vt-archivo d-flex flex-wrap align-items-center gap-2">
+      <input id={id} type="file" className="visually-hidden" accept={aceptar} onChange={e => setA(e.target.files[0] || null)} />
+      <label htmlFor={id} className="cl-btn mb-0">Elegir archivo</label>
+      <span className={'vt-archivo__nombre text-truncate' + (a ? '' : ' cl-muted')} title={a?.name}>{a ? a.name : 'Ningún archivo elegido'}</span>
       <button type="button" className="cl-btn" disabled={!a || cargando} onClick={() => onArchivo(a)}>{cargando ? 'Subiendo...' : etiqueta}</button>
     </div>
   )

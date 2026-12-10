@@ -5,6 +5,9 @@ $enable-negative-margins: false;
 $spacer: 8px;
 $spacers: (0: 0, 1: 4px, 2: 8px, 3: 12px, 4: 16px, 5: 24px);
 $grid-gutter-width: 16px;
+$grid-breakpoints: (xs: 0, sm: 576px, md: 768px, lg: 1024px, xl: 1280px);
+$container-max-widths: (sm: 540px, md: 720px, lg: 960px, xl: 1200px);
+$enable-cssgrid: false;
 @import "bootstrap/scss/variables";
 @import "bootstrap/scss/maps";
 @import "bootstrap/scss/mixins";
@@ -14,7 +17,6 @@ $utilities: map-get-multiple($utilities, (
   "justify-content", "align-items", "align-self", "gap", "row-gap", "column-gap",
   "margin-top", "margin-bottom", "width", "text-align", "white-space", "overflow"
 ));
-@import "bootstrap/scss/containers";
 @import "bootstrap/scss/grid";
 @import "bootstrap/scss/helpers/text-truncation";
 @import "bootstrap/scss/helpers/visually-hidden";
