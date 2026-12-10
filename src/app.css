@@ -159,3 +159,4 @@
 @media (max-width:900px){.vt-act{display:none}}
 @media (prefers-reduced-motion:reduce){.vt-act.is-curso .vt-act__punto{animation:none}}
 .vt-plano{padding:0 0 var(--space-3);border-bottom:1px solid var(--border);margin-bottom:var(--space-2)}
+.vt-sel-canal{min-width:170px;height:36px;padding-top:0;padding-bottom:0}
