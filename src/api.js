@@ -79,6 +79,9 @@ export const api = {
   rPrecision: () => pedir('/api/reportes/precision'),
   rInventario: () => pedir('/api/reportes/inventario'),
   rPerdidas: (meses) => pedir('/api/reportes/perdidas' + q({ meses })),
+  rAbcProductos: (celda) => pedir('/api/reportes/abc-xyz/productos' + q({ celda })),
+  caidaSugerida: (p) => pedir('/api/eventos/caida-sugerida' + q(p)),
+  caidaSinStock: (b) => pedir('/api/eventos/caida-sin-stock', { method: 'POST', body: b }),
   rAbcXyz: () => pedir('/api/reportes/abc-xyz'),
   rMargen: (canal) => pedir('/api/reportes/margen' + q({ canal })),
   // forecast

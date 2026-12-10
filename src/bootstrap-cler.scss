@@ -15,7 +15,7 @@ $enable-cssgrid: false;
 $utilities: map-get-multiple($utilities, (
   "display", "flex", "flex-direction", "flex-grow", "flex-shrink", "flex-wrap",
   "justify-content", "align-items", "align-self", "gap", "row-gap", "column-gap",
-  "margin-top", "margin-bottom", "width", "text-align", "white-space", "overflow"
+  "margin", "margin-top", "margin-bottom", "margin-start", "margin-end", "width", "text-align", "white-space", "overflow"
 ));
 @import "bootstrap/scss/grid";
 @import "bootstrap/scss/helpers/text-truncation";

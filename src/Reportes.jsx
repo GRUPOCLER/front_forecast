@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from './api.js'
-import { useDatos, useRetardo, Cargando, Fallo, Pestanas, Encabezado, Termino, Tabla, SelCanal, num, pesos, pct, mesCorto, fechaMx, descargarCsv, Rejilla } from './ui.jsx'
+import { useDatos, useRetardo, Cargando, Fallo, Pestanas, Encabezado, Termino, Tabla, SelCanal, EstadoPolitica, num, pesos, pct, mesCorto, fechaMx, descargarCsv, Rejilla } from './ui.jsx'
 import { Grafica, Columnas, Lineas, BarrasH, MatrizABCXYZ, Indicador, Lecturas, TablaSimple, SERIES, DispersionMargen, COLOR_CUADRANTE } from './charts.jsx'
 import { Semaforo } from './ui.jsx'
 
@@ -226,27 +226,67 @@ function Margen() {
 
 function AbcXyz() {
   const { datos: d, error, reintentar } = useDatos(() => api.rAbcXyz(), [])
-  const [sel, setSel] = useState('AX')
+  const [sel, setSel] = useState(null)
   if (error) return <Fallo error={error} onReintentar={reintentar} />
   if (!d) return <Cargando />
-  const c = d.celdas.find(x => x.celda === sel)
+  // Sin eleccion: la celda con productos de mayor valor (AX, AY, ... en ese orden)
+  const c = sel ? d.celdas.find(x => x.celda === sel) : d.celdas.find(x => x.skus > 0)
   return (
     <div className="vt-stack">
       <Lecturas items={d.lecturas} />
       {d.celdas.length > 0 && <Rejilla abc>
         <Grafica titulo="Matriz de valor y estabilidad" subtitulo={<><Termino id="abc">ABC</Termino> por monto de 12 meses y <Termino id="xyz">XYZ</Termino> por estabilidad. El color más intenso es más monto.</>}
-          ayuda={<><p>Arriba a la izquierda (AX) están los productos importantes y fáciles de pronosticar. Abajo a la derecha (CZ), los de poco valor y venta errática.</p><p>Haz clic en una celda para ver la política sugerida.</p></>}
+          ayuda={<><p>Arriba a la izquierda (AX) están los productos importantes y fáciles de pronosticar. Abajo a la derecha (CZ), los de poco valor y venta errática.</p><p>Haz clic en una celda para ver su política sugerida y la lista de sus productos.</p></>}
           tabla={<TablaSimple filas={d.celdas} columnas={[{ k: 'celda', t: 'Celda' }, { k: 'skus', t: 'SKU', num: true }, { k: 'monto', t: 'Monto 12 meses', num: true, f: f => pesos(f.monto) }, { k: 'politica', t: 'Política sugerida' }]} />}>
-          <MatrizABCXYZ celdas={d.celdas} formato={pesosC} elegida={sel} onElegir={setSel} />
+          <MatrizABCXYZ celdas={d.celdas} formato={pesosC} elegida={c?.celda} onElegir={setSel} />
         </Grafica>
         {c && <section className="cl-card vz-card">
           <h3 style={{ margin: 0 }}>Celda {c.celda}</h3>
           <p className="cl-muted" style={{ margin: 0 }}>{num(c.skus, 0)} SKU · {pesosC(c.monto)} en 12 meses</p>
           <p style={{ lineHeight: '22px' }}><strong>Política sugerida:</strong> {c.politica}</p>
-          {c.ejemplos.length > 0 && <p className="vt-nota">Ejemplos: {c.ejemplos.join(', ')}</p>}
         </section>}
       </Rejilla>}
+      {c && c.skus > 0 && <ProductosCelda celda={c.celda} />}
     </div>
+  )
+}
+
+const ESTADO_TXT = { quiebre: 'Quiebre', urge_anticipar: 'Urge anticipar', critico: 'Crítico', ordenar: 'Ordenar', ok: 'OK', sobreinventario: 'Sobreinventario', sin_dato: 'Sin dato' }
+const diasDesde = (iso) => iso ? Math.round((Date.now() - new Date(iso + 'T12:00:00').getTime()) / 86400000) : null
+
+// Productos de la celda elegida: lo que hace falta para decidir sin ir a otra pantalla
+function ProductosCelda({ celda }) {
+  const d = useDatos(() => api.rAbcProductos(celda), [celda])
+  if (d.error) return <Fallo error={d.error} onReintentar={d.reintentar} />
+  if (!d.datos) return <Cargando />
+  const columnas = [
+    { k: 'sku', t: 'SKU', f: f => <><strong>{f.sku}</strong>{f.cuadrante === 'estrella' && <span className="cl-badge cl-badge--tar ms-1">Estrella</span>}<div className="vt-nota vt-desc">{f.descripcion}</div></> },
+    { k: 'ultima_venta', t: 'Última venta', nw: true, f: f => f.ultima_venta ? <span title={`Hace ${diasDesde(f.ultima_venta)} días`}>{fechaMx(f.ultima_venta)}</span> : '-' },
+    { k: 'demanda_12m', t: 'Demanda 12 meses', num: true, f: f => num(f.demanda_12m, 0) },
+    { k: 'promedio_mes', t: 'Promedio al mes', num: true, f: f => num(f.promedio_mes, 1) },
+    { k: 'meses_con_venta', t: 'Meses con venta', num: true, f: f => `${f.meses_con_venta} de 12` },
+    { k: 'variacion', t: 'Variación', num: true, f: f => f.variacion == null ? '-' : <span title="Desviación entre promedio: menos de 0.5 es estable, más de 1 es errática">{num(f.variacion, 2)}</span> },
+    { k: 'forecast_3m', t: 'Forecast 3 meses', num: true, f: f => num(f.forecast_3m, 0) },
+    { k: 'disponible', t: 'Existencia', num: true, f: f => num(f.disponible, 0) },
+    { k: 'en_camino', t: 'En camino', num: true, f: f => f.en_camino ? num(f.en_camino, 0) : '0' },
+    { k: 'cobertura_meses', t: 'Cobertura', num: true, f: f => f.cobertura_meses == null ? '-' : <span className="text-nowrap">{num(f.cobertura_meses, 1)} {Number(f.cobertura_meses) === 1 ? 'mes' : 'meses'}</span> },
+    { k: 'ultima_compra', t: 'Última compra', nw: true, f: f => f.ultima_compra ? <span title={f.proveedor || ''}>{fechaMx(f.ultima_compra)}{f.ultima_compra_cant ? ` · ${num(f.ultima_compra_cant, 0)} pzas` : ''}</span> : <span className="cl-muted">sin dato</span> },
+    { k: 'estado', t: 'Qué hacer', v: f => ESTADO_TXT[f.estado] || '', f: f => f.estado ? <EstadoPolitica valor={f.estado} /> : '-' },
+  ]
+  const csv = [{ t: 'SKU', k: 'sku' }, { t: 'Descripción', k: 'descripcion' }, { t: 'Última venta', k: 'ultima_venta' }, { t: 'Demanda 12 meses', k: 'demanda_12m' },
+    { t: 'Promedio al mes', k: 'promedio_mes' }, { t: 'Meses con venta', k: 'meses_con_venta' }, { t: 'Variación', k: 'variacion' }, { t: 'Forecast 3 meses', k: 'forecast_3m' },
+    { t: 'Forecast 12 meses', k: 'forecast_12m' }, { t: 'Existencia', k: 'disponible' }, { t: 'En camino', k: 'en_camino' }, { t: 'Cobertura (meses)', k: 'cobertura_meses' },
+    { t: 'Última compra', k: 'ultima_compra' }, { t: 'Cantidad última compra', k: 'ultima_compra_cant' }, { t: 'Proveedor', k: 'proveedor' }, { t: 'Qué hacer', v: f => ESTADO_TXT[f.estado] || '' },
+    { t: 'Compra sugerida', k: 'compra_sugerida' }]
+  return (
+    <section className="cl-card">
+      <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h3 className="m-0 flex-grow-1">Productos en {celda} ({num(d.datos.productos.length, 0)})</h3>
+        <button className="cl-btn" onClick={() => descargarCsv(`productos_${celda}.csv`, csv, d.datos.productos)}>Descargar CSV</button>
+      </div>
+      <p className="cl-help">Ordenados por venta de 12 meses. Última compra = la orden de compra confirmada más reciente en Odoo. Cobertura = existencia entre el forecast mensual.</p>
+      <Tabla columnas={columnas} filas={d.datos.productos} placeholder="SKU o descripción" vacio="Sin productos en esta celda." />
+    </section>
   )
 }
 
