@@ -1,7 +1,7 @@
 import { ActualizarDatos } from './Actualizar.jsx'
 import { useState } from 'react'
 import { api, puede } from './api.js'
-import { useDatos, Cargando, Fallo, Tabla, SelCanal, SubirArchivo, ErroresCarga, Modal, Encabezado, fechaMx, hoyIso, descargarBlob, useToast, Rejilla } from './ui.jsx'
+import { useDatos, Cargando, Fallo, Tabla, SelCanal, SubirArchivo, ErroresCarga, Modal, Encabezado, fechaMx, hoyIso, descargarBlob, useToast, Rejilla, pesos } from './ui.jsx'
 
 const NOMBRE_ERP = { ODOO: 'Odoo', SAP: 'SAP', R1: 'Retail ONE' }
 
@@ -9,6 +9,17 @@ function Resumen({ r }) {
   const partes = [['ventas', 'ventas'], ['stock', 'SKU en stock'], ['oc', 'líneas de OC'], ['seguridad', 'reglas de stock de seguridad']]
     .filter(([k]) => r[k] != null).map(([k, n]) => `${r[k]} ${n}`)
   return <>{partes.join(' · ')}{r.sin_canal ? ` · ${r.sin_canal} sin canal` : ''}{r.sin_homologar_total ? ` · ${r.sin_homologar_total} SKU sin homologar` : ''}</>
+}
+
+const MOTIVOS = { servicio: 'Servicios', no_inventariable: 'No inventariables', categoria_excluida: 'Categorías excluidas (activos fijos)', codigo_excluido: 'Códigos excluidos (anticipos)', sin_producto: 'Líneas sin producto' }
+
+// Lo que se dejo fuera de la venta y por que, para validar el filtro de productos comercializables
+function Excluidas({ e }) {
+  const filas = Object.entries(e || {}).filter(([k]) => MOTIVOS[k])
+  return (
+    <p className="vt-nota">Ventas tomadas de {e?.fuente === 'facturas' ? 'facturas publicadas menos notas de crédito' : 'pedidos confirmados'}.
+      {filas.length ? <> Se dejaron fuera: {filas.map(([k, v]) => `${MOTIVOS[k]}: ${v.lineas} líneas, ${pesos(v.monto)}${v.ejemplos?.length ? ` (ej. ${v.ejemplos.join(', ')})` : ''}`).join('; ')}.</> : ' No se dejó fuera nada.'}</p>
+  )
 }
 
 export default function Cargas() {
@@ -55,13 +66,14 @@ export default function Cargas() {
         </section>}
         {puede('planeacion') && <section className="cl-card">
           <h2 style={{ marginTop: 0 }}>Odoo: historial completo</h2>
-          <p className="cl-muted">Solo la primera vez o si se corrigieron ventas de meses viejos en Odoo: vuelve a leer 48 meses de pedidos. Para el día a día usa "Solicitar actualización" (3 meses, mucho más rápida). Solo lectura: no cambia nada en Odoo.</p>
+          <p className="cl-muted">Solo la primera vez o si se corrigieron ventas de meses viejos en Odoo: vuelve a leer 48 meses de ventas facturadas. Para el día a día usa "Solicitar actualización" (3 meses, mucho más rápida). Solo lectura: no cambia nada en Odoo.</p>
           <button className="cl-btn" disabled={sync} onClick={() => setConfirmar(true)}>{sync ? 'Leyendo historial...' : 'Leer historial completo'}</button>
         </section>}
       </Rejilla>
       <ErroresCarga error={error} />
       {res && <div className="cl-card" role="status"><strong>Última carga:</strong> <Resumen r={res} />
-        {res.sin_homologar?.length > 0 && <p className="vt-nota">SKU sin homologar (regístralos en Administración &gt; Equivalencias): {res.sin_homologar.slice(0, 30).join(', ')}{res.sin_homologar.length > 30 ? '...' : ''}</p>}</div>}
+        {res.sin_homologar?.length > 0 && <p className="vt-nota">SKU sin homologar (regístralos en Administración &gt; Equivalencias): {res.sin_homologar.slice(0, 30).join(', ')}{res.sin_homologar.length > 30 ? '...' : ''}</p>}
+        {res.ventas_excluidas && <Excluidas e={res.ventas_excluidas} />}</div>}
       <section>
         <h2>Historial</h2>
         {h.error ? <Fallo error={h.error} onReintentar={h.reintentar} /> : !h.datos ? <Cargando /> :
