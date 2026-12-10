@@ -37,7 +37,7 @@ function Usuarios() {
 }
 
 const pesosCorto = (v) => Math.abs(v) >= 1e6 ? '$' + (v / 1e6).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + ' M' : pesos(v)
-const TIPO_TXT = { equipo: 'Equipo de ventas', etiqueta: 'Etiqueta del cliente', cliente: 'Excepción por cliente' }
+const TIPO_TXT = { vendedor: 'Vendedor', equipo: 'Equipo de ventas', etiqueta: 'Etiqueta', cliente: 'Excepción por cliente' }
 
 // Selector de canal en linea: cambiar el valor guarda la regla y reasigna las ventas al momento.
 function SelCanalRegla({ tipo, valor, actual, canales, onCambio, ocupado }) {
@@ -55,7 +55,7 @@ function Canales() {
   const c = useDatos(() => api.canales(), [])
   const m = useDatos(() => api.canalesMapa(), [])
   const [nuevo, setNuevo] = useState('')
-  const [vista, setVista] = useState('equipo')
+  const [vista, setVista] = useState('vendedor')
   const [ocupado, setOcupado] = useState(false)
   const canales = (c.datos || []).filter(x => x.nombre !== 'SIN CANAL')
   async function crearCanal() {
@@ -70,12 +70,23 @@ function Canales() {
       olvidarCanales(); m.reintentar()
     } catch (e) { avisar(e.message, 'error') } finally { setOcupado(false) }
   }
+  async function cambiarOrden(manda) {
+    setOcupado(true)
+    try {
+      const r = await api.canalOrden(manda)
+      avisar(`Ahora manda ${manda === 'vendedor' ? 'el vendedor' : 'el equipo'}. ${num(r.lineas_movidas, 0)} líneas cambiaron de canal.`)
+      m.reintentar()
+    } catch (e) { avisar(e.message, 'error') } finally { setOcupado(false) }
+  }
   if (m.error) return <Fallo error={m.error} onReintentar={m.reintentar} />
   if (!m.datos || !c.datos) return <Cargando />
   const d = m.datos
-  const pendientes = { equipo: d.equipos.filter(x => !x.canal && x.monto > 0).length, etiqueta: d.etiquetas.filter(x => !x.canal && x.monto > 0).length }
+  const pendientes = { vendedor: d.vendedores.filter(x => !x.canal && x.monto > 0).length, equipo: d.equipos.filter(x => !x.canal && x.monto > 0).length }
+  const REL = { vendedor: 'Equipo de ventas', equipo: 'Vendedores', etiqueta: 'Vendedores' }
   const colValor = (tipo) => [
     { k: 'valor', t: TIPO_TXT[tipo] },
+    { k: 'relacionados', t: REL[tipo], v: x => x.relacionados.join(', '), f: x => x.relacionados.length ? <span>{x.relacionados.join(', ')}{x.relacionados_total > 3 ? <span className="cl-muted"> y {x.relacionados_total - 3} más</span> : null}</span> : <span className="cl-muted">-</span> },
+    { k: 'hoy', t: 'Hoy sus ventas están en', sinOrden: true, f: x => x.hoy.length ? x.hoy.map(h => <span key={h.canal} className={'cl-badge ' + (h.canal === 'SIN CANAL' ? 'cl-badge--error' : 'cl-badge--neutro')} style={{ marginRight: 4 }}>{h.canal} {Math.round(h.part * 100)} %</span>) : '-' },
     { k: 'monto', t: 'Venta 24 meses', num: true, f: x => x.monto ? pesos(x.monto) : <span className="cl-muted">sin ventas</span> },
     { k: 'clientes', t: 'Clientes', num: true, f: x => num(x.clientes, 0) },
     { k: 'lineas', t: 'Líneas', num: true, f: x => num(x.lineas, 0) },
@@ -85,30 +96,33 @@ function Canales() {
     <div className="vt-stack">
       <section className="cl-card">
         <h2 style={{ marginTop: 0 }}>Asignación de canales</h2>
-        <p className="cl-muted">Así se decide el canal de cada venta de Odoo, en este orden: <strong>1.</strong> excepción por cliente, <strong>2.</strong> equipo de ventas del pedido, <strong>3.</strong> etiqueta del cliente. Si nada coincide, queda <strong>SIN CANAL</strong> y no entra al forecast de ningún canal. Al cambiar un canal aquí, las ventas ya cargadas se reasignan al momento; no hace falta volver a sincronizar. SAP y Retail ONE traen el canal en su archivo.</p>
+        <p className="cl-muted">Así se decide el canal de cada venta de Odoo, en este orden: <strong>1.</strong> excepción por cliente, <strong>2.</strong> {d.vendedor_primero ? 'vendedor del pedido' : 'equipo de ventas del pedido'}, <strong>3.</strong> {d.vendedor_primero ? 'equipo de ventas del pedido' : 'vendedor del pedido'}, <strong>4.</strong> etiqueta. Si nada coincide, queda <strong>SIN CANAL</strong> y no entra al forecast de ningún canal. Al cambiar un canal aquí, las ventas ya cargadas se reasignan al momento; no hace falta volver a sincronizar. SAP y Retail ONE traen el canal en su archivo.</p>
+        <div className="vt-barra"><Segmentos etiqueta="Si el vendedor y el equipo del pedido apuntan a canales distintos, manda" valor={d.vendedor_primero ? 'vendedor' : 'equipo'} onChange={v => !ocupado && cambiarOrden(v)} opciones={[['vendedor', 'El vendedor'], ['equipo', 'El equipo de ventas']]} /></div>
         <div className="cl-kpis">
           <div className="cl-kpi"><div className="cl-kpi__label">Venta con canal</div><div className="cl-kpi__value">{d.cobertura == null ? '-' : `${(d.cobertura * 100).toLocaleString('es-MX', { maximumFractionDigits: 1 })} %`}</div><div className="cl-kpi__note">últimos {d.meses} meses de Odoo</div></div>
           <button type="button" className={'cl-kpi vt-kpi-boton' + (vista === 'sin' ? ' is-activo' : '')} onClick={() => setVista('sin')}><div className="cl-kpi__label">Sin canal</div><div className="cl-kpi__value">{pesosCorto(d.monto_sin_canal)}</div><div className="cl-kpi__note">{num(d.sin_canal.length, 0)} clientes</div></button>
-          <button type="button" className={'cl-kpi vt-kpi-boton' + (vista === 'equipo' ? ' is-activo' : '')} onClick={() => setVista('equipo')}><div className="cl-kpi__label">Equipos sin asignar</div><div className="cl-kpi__value">{num(pendientes.equipo, 0)}</div><div className="cl-kpi__note">de {num(d.equipos.length, 0)} con ventas</div></button>
+          <button type="button" className={'cl-kpi vt-kpi-boton' + (vista === 'vendedor' ? ' is-activo' : '')} onClick={() => setVista('vendedor')}><div className="cl-kpi__label">Vendedores sin asignar</div><div className="cl-kpi__value">{num(pendientes.vendedor, 0)}</div><div className="cl-kpi__note">de {num(d.vendedores.length, 0)} · equipos sin asignar: {num(pendientes.equipo, 0)}</div></button>
           <button type="button" className={'cl-kpi vt-kpi-boton' + (vista === 'conflictos' ? ' is-activo' : '')} onClick={() => setVista('conflictos')}><div className="cl-kpi__label">Conflictos</div><div className="cl-kpi__value">{num(d.conflictos.length, 0)}</div><div className="cl-kpi__note">etiquetas con canales distintos</div></button>
         </div>
         <Lecturas items={d.lecturas} />
       </section>
       <section className="cl-card">
-        <Segmentos etiqueta="Ver" valor={vista} onChange={setVista} opciones={[['equipo', `Equipos de ventas (${d.equipos.length})`], ['etiqueta', `Etiquetas (${d.etiquetas.length})`],
+        <Segmentos etiqueta="Ver" valor={vista} onChange={setVista} opciones={[['vendedor', `Vendedores (${d.vendedores.length})`], ['equipo', `Equipos de ventas (${d.equipos.length})`], ['etiqueta', `Etiquetas (${d.etiquetas.length})`],
           ['sin', `Sin canal (${d.sin_canal.length})`], ['conflictos', `Conflictos (${d.conflictos.length})`], ['excepciones', `Excepciones (${d.excepciones.length})`]]} />
         <div style={{ marginTop: 12 }}>
-          {vista === 'equipo' && <><p className="cl-help">Lo más sencillo: asignar cada equipo de ventas a su canal. Ordenados por venta, los de arriba son los que más pesan.</p>
+          {vista === 'vendedor' && <><p className="cl-help">Asigna cada vendedor a su canal. Se ve en qué equipo de ventas registra sus pedidos y dónde quedan hoy sus ventas; ordenados por venta, los de arriba son los que más pesan.</p>
+            <Tabla filas={d.vendedores} columnas={colValor('vendedor')} vacio="No hay vendedores en las ventas leídas (se guardan desde la siguiente sincronización)." placeholder="Vendedor o equipo" /></>}
+          {vista === 'equipo' && <><p className="cl-help">Asigna cada equipo de ventas a su canal. Se usa para los pedidos cuyo vendedor no tiene canal{d.vendedor_primero ? '' : ' (o antes que el vendedor, según el orden elegido)'}.</p>
             <Tabla filas={d.equipos} columnas={colValor('equipo')} vacio="No hay equipos de ventas en las ventas leídas." placeholder="Cliente, equipo o etiqueta" /></>}
-          {vista === 'etiqueta' && <><p className="cl-help">Úsalas para los pedidos cuyo equipo no tiene canal (por ejemplo, una zona o un tipo de cliente). Si el equipo ya tiene canal, la etiqueta no se usa.</p>
+          {vista === 'etiqueta' && <><p className="cl-help">Último recurso: para pedidos cuyo vendedor y equipo no tienen canal. Si el vendedor o el equipo ya tienen canal, la etiqueta no se usa.</p>
             <Tabla filas={d.etiquetas} columnas={colValor('etiqueta')} vacio="No hay etiquetas de cliente en las ventas leídas." placeholder="Cliente, equipo o etiqueta" /></>}
-          {vista === 'sin' && <><p className="cl-help">Clientes cuyas ventas no tienen canal. Lo ideal es asignar su equipo o su etiqueta (cubre a todos los clientes que la comparten); la excepción por cliente es para casos especiales.</p>
+          {vista === 'sin' && <><p className="cl-help">Clientes cuyas ventas no tienen canal. Lo ideal es asignar su vendedor o su equipo (cubre a todos sus clientes); la excepción por cliente es para casos especiales.</p>
             <Tabla filas={d.sin_canal} vacio="Todas las ventas tienen canal." placeholder="Cliente, equipo o etiqueta"
               columnas={[{ k: 'cliente', t: 'Cliente' }, { k: 'monto', t: 'Venta', num: true, f: x => pesos(x.monto) },
                 { k: 'equipos', t: 'Equipo de ventas', f: x => x.equipos.length ? x.equipos.map(e => <span key={e} className="vt-nw">{e} <SelCanalRegla tipo="equipo" valor={e} actual="" canales={canales} onCambio={cambiar} ocupado={ocupado} /></span>) : <span className="cl-muted">sin equipo</span> },
-                { k: 'etiquetas', t: 'Etiquetas', f: x => x.etiquetas.join(', ') || <span className="cl-muted">sin etiquetas</span> },
+                { k: 'vendedores', t: 'Vendedor', f: x => x.vendedores.length ? x.vendedores.map(e => <span key={e} className="vt-nw">{e} <SelCanalRegla tipo="vendedor" valor={e} actual="" canales={canales} onCambio={cambiar} ocupado={ocupado} /></span>) : <span className="cl-muted">sin vendedor</span> },
                 { k: 'exc', t: 'Excepción', sinOrden: true, f: x => <SelCanalRegla tipo="cliente" valor={x.cliente} actual="" canales={canales} onCambio={cambiar} ocupado={ocupado} /> }]} /></>}
-          {vista === 'conflictos' && <><p className="cl-help">El cliente trae etiquetas que apuntan a canales distintos y su equipo no tiene canal. Hoy queda en el canal de la etiqueta con mayor prioridad; elige el correcto con una excepción.</p>
+          {vista === 'conflictos' && <><p className="cl-help">El cliente trae etiquetas que apuntan a canales distintos y ni su vendedor ni su equipo tienen canal. Hoy queda en el canal de la etiqueta con mayor prioridad; elige el correcto con una excepción.</p>
             <Tabla filas={d.conflictos} vacio="Sin conflictos." placeholder="Cliente, equipo o etiqueta"
               columnas={[{ k: 'cliente', t: 'Cliente' }, { k: 'monto', t: 'Venta', num: true, f: x => pesos(x.monto) }, { k: 'etiquetas', t: 'Etiquetas', f: x => x.etiquetas.join(', ') },
                 { k: 'canales', t: 'Apuntan a', f: x => x.canales.join(' / ') }, { k: 'queda_en', t: 'Hoy queda en' },

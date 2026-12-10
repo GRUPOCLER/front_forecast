@@ -133,6 +133,7 @@ export const api = {
   odooDiagnostico: () => pedir('/api/admin/odoo/diagnostico'),
   sinCanal: () => pedir('/api/admin/sin-canal'),
   canalesMapa: () => pedir('/api/admin/canales/mapa'),
+  canalOrden: (manda) => pedir('/api/admin/canales/orden', { method: 'PUT', body: { manda } }),
   canalRegla: (b) => pedir('/api/admin/canales/regla', { method: 'PUT', body: b }),
   equivalencias: () => pedir('/api/admin/equivalencias'),
   equivalenciasPlantilla: () => pedir('/api/admin/equivalencias/plantilla', { blob: true }),
