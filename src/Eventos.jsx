@@ -12,13 +12,21 @@ function mesesCerrados(n = 24) {
 }
 const TIPOS = [['licitacion', 'Licitación'], ['full', 'Envío a Full'], ['gobierno', 'Programa de gobierno'], ['extraordinaria', 'Venta extraordinaria'], ['otro', 'Otro']]
 
+// Evidencia de las fotos diarias de inventario (solo existen desde que corre la actualizacion diaria)
+function Existencia({ e }) {
+  if (!e || !e.dias_foto) return <span className="cl-muted" title="No hay fotos de inventario de ese mes">Sin dato</span>
+  if (e.dias_sin_existencia > 0) return <span className="cl-badge cl-badge--error" title={`Disponible mínimo: ${num(e.minimo)}`}>Sin existencia {e.dias_sin_existencia} de {e.dias_foto} días</span>
+  return <span className="cl-badge cl-badge--completado" title={`Disponible mínimo: ${num(e.minimo)}`}>Hubo existencia</span>
+}
+
 export function Atipicas() {
   const avisar = useToast()
   const [estado, setEstado] = useState('pendiente')
-  const d = useDatos(() => api.atipicas(estado), [estado])
+  const [dir, setDir] = useState('')
+  const d = useDatos(() => api.atipicas(estado, dir), [estado, dir])
   const [rev, setRev] = useState(null)
   async function detectar() {
-    try { const r = await api.atipicasDetectar(); avisar(`${r.nuevas} nuevas ventas atípicas.`); d.reintentar() } catch (e) { avisar(e.message, 'error') }
+    try { const r = await api.atipicasDetectar(); avisar(r.nuevas ? `${r.altas} ventas muy altas y ${r.caidas} caídas nuevas.` : 'Sin novedades: nada nuevo que revisar.'); d.reintentar() } catch (e) { avisar(e.message, 'error') }
   }
   async function guardar() {
     const falta = rev.clase === 'falta_stock'
@@ -54,21 +62,24 @@ export function Atipicas() {
     { k: 'sku', t: 'SKU' }, { k: 'canal', t: 'Canal' }, { k: 'periodo', t: 'Mes', f: a => mesCorto(a.periodo) },
     { k: 'cantidad', t: 'Vendido', num: true, f: a => num(a.cantidad) }, { k: 'esperado', t: 'Normal', num: true, f: a => num(a.esperado) },
     { k: 'monto', t: 'Monto', num: true, f: a => pesos(a.monto) },
-    { k: 'direccion', t: 'Tipo', f: a => a.direccion === 'alta' ? 'Muy alta' : 'Muy baja' },
-    { k: 'notificada', t: 'Aviso previo (política 12)', f: a => a.notificada ? <span className="cl-badge cl-badge--completado">Avisada</span> : <span className="cl-badge cl-badge--error">No avisada</span> },
-    { k: 'quien', t: '', sinOrden: true, f: a => <button className="cl-btn cl-btn--ghost" onClick={() => verQuien(a)}>¿Quién compró?</button> },
-    ...(estado === 'pendiente' && puede('planeacion') ? [{ k: 'acc', t: '', sinOrden: true, f: a => <button className="cl-btn" onClick={() => setRev({ a, clase: a.direccion === 'baja' ? 'falta_stock' : 'evento_unico', nota: '', cantidad: String(Math.max(0, Math.round((a.esperado || 0) - (a.cantidad || 0)))) })}>Revisar</button> }]
+    { k: 'direccion', t: 'Tipo', f: a => a.direccion === 'alta' ? 'Muy alta' : 'Caída' },
+    ...(dir === 'alta' ? [] : [{ k: 'impacto', t: 'Dejó de venderse', num: true, f: a => a.impacto ? <span title="(Lo normal − lo vendido) × precio promedio de 12 meses">{pesos(a.impacto)}</span> : '-' },
+    { k: 'existencia', t: 'Existencias ese mes', sinOrden: true, f: a => a.direccion !== 'baja' ? '-' : <Existencia e={a.existencia} /> }]),
+    ...(dir === 'baja' ? [] : [{ k: 'notificada', t: 'Aviso previo (política 12)', f: a => a.direccion === 'baja' ? '-' : a.notificada ? <span className="cl-badge cl-badge--completado">Avisada</span> : <span className="cl-badge cl-badge--error">No avisada</span> }]),
+    { k: 'quien', t: '', sinOrden: true, f: a => <button className="cl-btn cl-btn--ghost text-nowrap" onClick={() => verQuien(a)}>¿Quién compró?</button> },
+    ...(estado === 'pendiente' && puede('planeacion') ? [{ k: 'acc', t: '', sinOrden: true, f: a => <button className="cl-btn" onClick={() => setRev({ a, clase: a.direccion === 'baja' ? (a.existencia?.dias_foto > 0 && !a.existencia.dias_sin_existencia ? 'tendencia' : 'falta_stock') : 'evento_unico', nota: '', cantidad: String(Math.max(0, Math.round((a.esperado || 0) - (a.cantidad || 0)))) })}>Revisar</button> }]
       : [{ k: 'clasificacion', t: 'Clasificación', f: a => NOMBRE_CLASE[a.clasificacion] || a.clasificacion }, { k: 'efecto', t: 'Efecto', f: a => a.efecto === 'topar' ? 'Se toma lo normal' : 'Se conserva' }, { k: 'nota', t: 'Nota' }]),
   ]
   return (
     <>
       <div className="cl-filters">
         <div className="cl-field"><label>Estado</label><select className="cl-input" value={estado} onChange={e => setEstado(e.target.value)}><option value="pendiente">Por revisar</option><option value="revisada">Revisadas</option></select></div>
+        <div className="cl-field"><label>Tipo</label><select className="cl-input" value={dir} onChange={e => setDir(e.target.value)}><option value="">Todas</option><option value="alta">Ventas muy altas</option><option value="baja">Caídas</option></select></div>
         <span className="cl-spacer" />
         {puede('planeacion') && <button className="cl-btn" onClick={detectar}>Buscar ahora</button>}
         {puede('planeacion', 'captura') && <button className="cl-btn" onClick={() => setCaida({ sku: '', canal: '', periodo: meses[0], cantidad: '', nota: '', sug: null })}>Registrar caída por falta de existencias</button>}
       </div>
-      <p className="vt-nota">Una venta es atípica cuando se sale mucho de lo normal del SKU en ese canal. Mientras no se revise, el forecast la usa tal cual. Si un mes no hubo venta (o vendió poco) porque no había existencias, regístralo como caída por falta de existencias: se genera una venta perdida y el forecast no lo lee como baja de demanda.</p>
+      <p className="vt-nota">Ventas muy altas: el mes se sale mucho arriba de lo normal del SKU en ese canal. Caídas: un producto que vende casi todos los meses vendió la mitad o menos de lo normal en alguno de los últimos 6 meses (sin contar meses flojos de temporada); van ordenadas por lo que dejó de venderse. Si la caída fue por falta de existencias, márcala así: se genera una venta perdida y el forecast no la lee como baja de demanda. Mientras no se revisen, el forecast usa los meses tal cual.</p>
       {d.error ? <Fallo error={d.error} onReintentar={d.reintentar} /> : !d.datos ? <Cargando /> : <Tabla columnas={columnas} filas={d.datos} vacio="Nada por revisar." />}
       {quien && <Modal titulo={`Quién compró ${quien.a.sku} · ${quien.a.canal} · ${mesCorto(quien.a.periodo)}`} onCerrar={() => setQuien(null)} acciones={<button className="cl-btn" onClick={() => setQuien(null)}>Cerrar</button>}>
         {!quien.filas ? <Cargando /> : quien.filas.length === 0 ? <p>Sin detalle de clientes para ese mes.</p> : <>
@@ -79,6 +90,7 @@ export function Atipicas() {
       {rev && <Modal titulo={`${rev.a.sku} · ${rev.a.canal} · ${mesCorto(rev.a.periodo)}`} onCerrar={() => setRev(null)}
         acciones={<><button className="cl-btn" onClick={() => setRev(null)}>Cancelar</button><button className="cl-btn cl-btn--primary" disabled={rev.nota.trim().length < 5 || (rev.clase === 'falta_stock' && !(Number(rev.cantidad) > 0))} onClick={guardar}>Guardar revisión</button></>}>
         <p>Se vendieron <strong>{num(rev.a.cantidad)}</strong> cuando lo normal es <strong>{num(rev.a.esperado)}</strong>.</p>
+        {rev.a.direccion === 'baja' && <p>Existencias ese mes: <Existencia e={rev.a.existencia} />{rev.a.existencia?.dias_foto > 0 && !rev.a.existencia.dias_sin_existencia ? ' Si hubo existencia todo el mes, revisa con el vendedor si la demanda bajó de verdad.' : ''}</p>}
         <div className="cl-field"><label htmlFor="rc">¿Qué fue?</label><select id="rc" className="cl-input" value={rev.clase} onChange={e => setRev({ ...rev, clase: e.target.value })}>{CLASES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
           <span className="cl-help">{rev.clase === 'falta_stock' ? 'Se genera una venta perdida por las piezas que no se vendieron; el forecast suma esa demanda al mes.' : ['evento_unico', 'error'].includes(rev.clase) ? 'El forecast tomará lo normal para ese mes (el dato original no se borra).' : 'El forecast conservará la venta tal cual.'}</span></div>
         {rev.clase === 'falta_stock' && <div className="cl-field"><label htmlFor="rcant">Piezas que no se vendieron</label><input id="rcant" type="number" min="0" className="cl-input" value={rev.cantidad} onChange={e => setRev({ ...rev, cantidad: e.target.value })} />
