@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from './api.js'
+import ClerbotComenta from './ClerbotComenta.jsx'
 import { useDatos, useRetardo, Cargando, Fallo, Tabla, SelCanal, Semaforo, EstadoPolitica, ESTADOS_POLITICA, Segmentos, Encabezado, Termino, num, pesos, pesosCorto, fechaMx, descargarCsv } from './ui.jsx'
 
 const NOMBRE_ERP = { ODOO: 'Odoo', SAP: 'SAP', R1: 'Retail ONE' }
@@ -110,6 +111,7 @@ export default function Compras() {
         <div className="cl-kpi"><div className="cl-kpi__label">Piezas urgentes</div><div className="cl-kpi__value">{num(resumen.urgentes, 0)}</div><div className="cl-kpi__note">para completar stock de seguridad</div></div>
         <div className="cl-kpi"><div className="cl-kpi__label">Monto sugerido</div><div className="cl-kpi__value">{pesosCorto(resumen.monto)}</div><div className="cl-kpi__note">a costo</div></div>
       </div>}
+      {vista === 'politica' && <ClerbotComenta pantalla="compras" factor={f} canal={canal} />}
       {f !== 1 && <p className="cl-card" role="status"><strong>Simulación:</strong> demanda del plan al {Math.round(f * 100)} %{canal ? ` solo en ${canal}` : ' en todos los canales'}. No se guarda nada.</p>}
       {d.datos && vista === 'politica' && <p className="vt-nota">Cada SKU tiene su propio <Termino id="ns_optimo">nivel de servicio</Termino> según su margen y lo que cuesta guardarlo. El stock de seguridad usa el error real del forecast y la variación del tiempo de entrega. Se compra hasta el máximo respetando <Termino id="moq">MOQ</Termino> y múltiplo. Los parámetros están en Administración &gt; Política de inventario. Nada se escribe en Odoo.</p>}
       {d.datos && vista === 'odoo' && <p className="vt-nota">Total = demanda de los próximos {d.datos.cobertura_meses} meses del plan + stock de seguridad − disponible − en camino. La parte urgente es lo que falta para completar el stock de seguridad. Cortes de stock: {Object.entries(d.datos.cortes_stock).map(([k, v]) => `${NOMBRE_ERP[k] || k} ${fechaMx(v)}`).join(' · ') || 'sin datos'}.</p>}

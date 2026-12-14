@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from './api.js'
 import { Lineas, BarrasH, Grafica, TablaSimple } from './charts.jsx'
+import ClerbotComenta from './ClerbotComenta.jsx'
 import { useDatos, useRetardo, Cargando, Fallo, Tabla, SelCanal, Segmentos, Encabezado, num, fechaMx, mesCorto } from './ui.jsx'
 
 const ESTADOS = {
@@ -109,6 +110,7 @@ export default function Proyeccion() {
         <div className="cl-field"><label htmlFor="pm">Horizonte</label><select id="pm" className="cl-input" value={meses} onChange={e => setMeses(Number(e.target.value))}>{[6, 12, 18, 24].map(m => <option key={m} value={m}>{m} meses</option>)}</select></div>
       </div>
       {f !== 1 && <p className="cl-card" role="status"><strong>Escenario:</strong> demanda al {Math.round(f * 100)} %{canal ? ` solo en ${canal}` : ' en todos los canales'}. Las fechas de la tabla y del detalle ya lo consideran.</p>}
+      <ClerbotComenta pantalla="proyeccion" factor={f} canal={canal} />
       {d.cargando && <Cargando />}
       {d.error && <Fallo error={d.error} onReintentar={d.recargar} />}
       {r && <>

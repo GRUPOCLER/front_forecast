@@ -93,6 +93,7 @@ export const api = {
   general: () => pedir('/api/forecast/general'),
   serie: (sku, canal) => pedir('/api/forecast/serie' + q({ sku, canal })),
   compras: (p) => pedir('/api/forecast/compras' + q(p)),
+  clerbotComenta: (b) => pedir('/api/ia/comentar', { method: 'POST', body: b }),
   sugerirProyeccion: (b) => pedir('/api/ia/sugerir-proyeccion', { method: 'POST', body: b }),
   proyeccion: (p) => pedir('/api/forecast/proyeccion' + q(p)),
   proyeccionResumen: (p) => pedir('/api/forecast/proyeccion/resumen' + q(p)),
