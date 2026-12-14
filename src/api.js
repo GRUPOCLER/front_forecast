@@ -93,6 +93,8 @@ export const api = {
   general: () => pedir('/api/forecast/general'),
   serie: (sku, canal) => pedir('/api/forecast/serie' + q({ sku, canal })),
   compras: (p) => pedir('/api/forecast/compras' + q(p)),
+  proyeccion: (p) => pedir('/api/forecast/proyeccion' + q(p)),
+  proyeccionResumen: (p) => pedir('/api/forecast/proyeccion/resumen' + q(p)),
   // ajustes
   ajustes: (estado) => pedir('/api/ajustes' + q({ estado })),
   ajusteProponer: (b) => pedir('/api/ajustes', { method: 'POST', body: b }),

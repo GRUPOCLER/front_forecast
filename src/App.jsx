@@ -7,6 +7,7 @@ import { ActualizarDatos } from './Actualizar.jsx'
 const Tablero = lazy(() => import('./Tablero.jsx'))
 const Forecast = lazy(() => import('./Forecast.jsx'))
 const Compras = lazy(() => import('./Compras.jsx'))
+const Proyeccion = lazy(() => import('./Proyeccion.jsx'))
 const Reportes = lazy(() => import('./Reportes.jsx'))
 const Seguimiento = lazy(() => import('./Seguimiento.jsx'))
 const Cargas = lazy(() => import('./Cargas.jsx'))
@@ -55,6 +56,7 @@ export default function App() {
           <NavLink to="/tablero">Tablero</NavLink>
           <NavLink to="/forecast">Forecast</NavLink>
           <NavLink to="/compras">Compras</NavLink>
+          <NavLink to="/proyeccion">Stock proyectado</NavLink>
           <NavLink to="/reportes">Reportes</NavLink>
           <NavLink to="/seguimiento">Seguimiento</NavLink>
           <NavLink to="/cargas">Cargas</NavLink>
@@ -72,6 +74,7 @@ export default function App() {
           <Route path="/tablero" element={<Tablero />} />
           <Route path="/forecast" element={<Forecast />} />
           <Route path="/compras" element={<Compras />} />
+          <Route path="/proyeccion" element={<Proyeccion />} />
           <Route path="/reportes" element={<Reportes />} />
           <Route path="/seguimiento" element={<Seguimiento />} />
           <Route path="/eventos" element={<Navigate to="/seguimiento" replace />} />
