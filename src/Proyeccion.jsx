@@ -52,7 +52,7 @@ function Detalle({ sku, factor, canal, meses }) {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <div className="cl-kpis">
-        <Hito etiqueta="Hoy hay" iso={null} nota={`${num(x.stock_hoy, 0)} pzas · en camino ${num(x.en_camino, 0)}`} />
+        <Hito etiqueta="Hoy hay" iso={null} nota={`${num(x.stock_hoy, 0)} pzas · en camino ${num(x.en_camino, 0)}${x.en_camino_cotizado ? ` (${num(x.en_camino_cotizado, 0)} en cotización)` : ''}`} />
         <Hito etiqueta={`Llega a stock de seguridad (${num(x.stock_seguridad, 0)})`} iso={h.seguridad} nota={`Escenario alto: ${F(ha.seguridad)}`} malo />
         <Hito etiqueta="Se queda en cero" iso={h.cero} nota={`Escenario alto: ${F(ha.cero)}`} malo />
         <Hito etiqueta={h.ordenar_ya ? 'Ordenar: YA' : 'Ordenar a más tardar'} iso={h.ordenar} nota={h.llegada_orden ? `Si ordenas ese día llega ~${F(h.llegada_orden)} (entrega ${num(x.lead_time_meses, 1)} meses)` : 'Sin necesidad de ordenar en el horizonte'} malo={h.ordenar_ya} />
@@ -91,7 +91,7 @@ export default function Proyeccion() {
     { k: 'estado', t: 'Situación', v: x => ESTADOS[x.estado][1], f: x => <Estado v={x.estado} /> },
     { k: 'sku', t: 'SKU' }, { k: 'descripcion', t: 'Descripción' },
     { k: 'stock_hoy', t: 'Hoy', num: true, f: x => num(x.stock_hoy, 0) },
-    { k: 'en_camino', t: 'En camino', num: true, f: x => num(x.en_camino, 0) },
+    { k: 'en_camino', t: 'En camino', num: true, f: x => num(x.en_camino, 0) + (x.en_camino_cotizado ? ' *' : '') },
     { k: 'demanda_mensual', t: 'Venta/mes', num: true, f: x => num(x.demanda_mensual, 0) },
     { k: 'seg', t: 'Toca seguridad', v: x => x.esperado.seguridad || '', f: x => F(x.esperado.seguridad) },
     { k: 'ord', t: 'Ordenar a más tardar', v: x => x.esperado.ordenar || '', f: x => <strong>{x.esperado.ordenar_ya ? 'YA' : F(x.esperado.ordenar)}</strong> },
