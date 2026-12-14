@@ -161,7 +161,7 @@ function Ajustes() {
   const columnas = [
     { k: 'sku', t: 'SKU' }, { k: 'canal', t: 'Canal' }, { k: 'periodo', t: 'Mes', f: a => mesCorto(a.periodo) },
     { k: 'cantidad_base', t: 'Antes', num: true, f: a => num(a.cantidad_base) }, { k: 'cantidad', t: 'Propuesto', num: true, f: a => num(a.cantidad) },
-    { k: 'motivo', t: 'Motivo' }, { k: 'origen', t: 'Origen', f: a => a.origen === 'ia' ? <span className="cl-badge cl-badge--mix">Asistente</span> : 'Persona' },
+    { k: 'motivo', t: 'Motivo' }, { k: 'origen', t: 'Origen', f: a => a.origen === 'ia' ? <span className="cl-badge cl-badge--mix">CLERbot</span> : 'Persona' },
     { k: 'creado_por', t: 'Propuso' }, { k: 'creado_en', t: 'Fecha', f: a => fechaMx(a.creado_en) },
     ...(estado === 'borrador' && puede('planeacion', 'director') ? [{ k: 'acc', t: '', sinOrden: true, f: a => <button className="cl-btn" onClick={() => setRes({ a, nota: '' })}>Resolver</button> }] : [{ k: 'resuelto_por', t: 'Resolvió' }]),
   ]

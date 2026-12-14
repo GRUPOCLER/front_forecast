@@ -301,10 +301,10 @@ function Bitacora() {
 export default function Admin() {
   const [tab, setTab] = useState('canales')
   const tabs = [['canales', 'Asignación de canales'], ['politica', 'Política de inventario'], ['equivalencias', 'SKU y parámetros'], ['odoo', 'Odoo'],
-    ...(puede('admin') ? [['usuarios', 'Usuarios'], ['ia', 'Asistente'], ['bitacora', 'Bitácora']] : [])]
+    ...(puede('admin') ? [['usuarios', 'Usuarios'], ['ia', 'CLERbot'], ['bitacora', 'Bitácora']] : [])]
   return (
     <div>
-      <Encabezado titulo="Administración" sub="Catálogos, reglas de canal, equivalencias de SKU, conexión con Odoo, usuarios y uso del asistente." />
+      <Encabezado titulo="Administración" sub="Catálogos, reglas de canal, equivalencias de SKU, conexión con Odoo, usuarios y uso de CLERbot." />
       <Pestanas valor={tab} onChange={setTab} opciones={tabs} />
       {tab === 'canales' && <Canales />}
       {tab === 'politica' && <Politica />}

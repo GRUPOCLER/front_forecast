@@ -91,16 +91,16 @@ export function AsistenteFlotante() {
   const conf = est.datos ? est.datos.configurado : true
   return (
     <>
-      {!c.abierto && <button type="button" className="vt-fab no-print" onClick={() => abrirAsistente()} aria-label="Abrir el asistente del forecast">
-        <span aria-hidden="true" className="vt-fab__icono">?</span><span className="d-none d-sm-inline">Asistente</span>
+      {!c.abierto && <button type="button" className="vt-fab no-print" onClick={() => abrirAsistente()} aria-label="Abrir CLERbot, el asistente del forecast">
+        <span aria-hidden="true" className="vt-fab__icono">?</span><span className="d-none d-sm-inline">CLERbot</span>
       </button>}
-      {c.abierto && <aside className="vt-panel no-print" role="dialog" aria-modal="false" aria-label="Asistente del forecast">
+      {c.abierto && <aside className="vt-panel no-print" role="dialog" aria-modal="false" aria-label="CLERbot, asistente de IA del forecast">
         <header className="vt-panel__head">
-          <div className="vt-grow"><strong>Asistente del forecast</strong>
+          <div className="vt-grow"><strong>CLERbot</strong>
             {est.datos && <span className="cl-help">{conf ? `${pesos(est.datos.gastado_mxn)} usados de ${pesos(est.datos.presupuesto_mxn)} este mes` : 'Aún no está configurado'}</span>}</div>
           {c.mensajes.length > 0 && <button type="button" className="cl-btn cl-btn--ghost" onClick={nuevaConversacion}>Nueva</button>}
           <Link to="/asistente" className="cl-btn cl-btn--ghost" onClick={cerrarAsistente}>Ampliar</Link>
-          <button type="button" className="cl-btn cl-btn--ghost" onClick={cerrarAsistente} aria-label="Cerrar el asistente">Cerrar</button>
+          <button type="button" className="cl-btn cl-btn--ghost" onClick={cerrarAsistente} aria-label="Cerrar CLERbot">Cerrar</button>
         </header>
         <Conversacion compacto configurado={conf} />
       </aside>}
@@ -116,7 +116,7 @@ export default function Asistente() {
   useEffect(() => { if (!c.pensando) est.reintentar() }, [c.pensando]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="vt-stack">
-      <Encabezado titulo="Asistente del forecast" sub={`Responde solo sobre el forecast, el plan, el stock, las compras y los clientes y vendedores con compras atípicas, con los datos de esta plataforma. También está disponible en todas las pantallas con el botón "Asistente". Puede proponer ajustes, pero quedan pendientes hasta que Planeación o un director los aprueben.${e ? (e.configurado ? ` Presupuesto del mes: ${pesos(e.gastado_mxn)} usados de ${pesos(e.presupuesto_mxn)}.` : ' Aún no está configurado.') : ''}`}>
+      <Encabezado titulo="CLERbot" sub={`Responde solo sobre el forecast, el plan, el stock, las compras y los clientes y vendedores con compras atípicas, con los datos de esta plataforma. También está disponible en todas las pantallas con el botón "Asistente". Puede proponer ajustes, pero quedan pendientes hasta que Planeación o un director los aprueben.${e ? (e.configurado ? ` Presupuesto del mes: ${pesos(e.gastado_mxn)} usados de ${pesos(e.presupuesto_mxn)}.` : ' Aún no está configurado.') : ''}`}>
         {c.mensajes.length > 0 && <button className="cl-btn" onClick={nuevaConversacion}>Nueva conversación</button>}
       </Encabezado>
       <section className="cl-card"><Conversacion configurado={e ? e.configurado : true} /></section>

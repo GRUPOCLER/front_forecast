@@ -1,5 +1,5 @@
 // Stock proyectado: existencia + OC en camino - ventas pronosticadas, con tres escenarios y fecha para reabastecer.
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from './api.js'
 import { Lineas, BarrasH, Grafica, TablaSimple } from './charts.jsx'
@@ -15,6 +15,29 @@ const F = (iso) => iso ? fechaMx(iso) : '—'
 function Hito({ etiqueta, iso, nota, malo }) {
   return <div className="cl-kpi"><div className="cl-kpi__label">{etiqueta}</div>
     <div className="cl-kpi__value" style={malo && iso ? { color: 'var(--danger, #b3261e)' } : undefined}>{F(iso)}</div>{nota && <div className="cl-kpi__note">{nota}</div>}</div>
+}
+
+function Sugerencia({ sku, factor, canal, meses }) {
+  const [r, setR] = useState(null), [cargando, setCargando] = useState(false), [error, setError] = useState('')
+  useEffect(() => { setR(null); setError('') }, [sku, factor, canal, meses])
+  const pedir = async () => {
+    setCargando(true); setError('')
+    try { setR(await api.sugerirProyeccion({ sku, factor, canal_factor: factor === 1 ? '' : canal, meses })) }
+    catch (e) { setError(e.message || 'No se pudo consultar a CLERbot') } finally { setCargando(false) }
+  }
+  const lineas = (r?.texto || '').split('\n').map(l => l.trim()).filter(Boolean)
+  return (
+    <div className="cl-card" aria-live="polite">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <strong>CLERbot sugiere:</strong>
+        <button className="cl-btn" onClick={pedir} disabled={cargando}>{cargando ? 'Pensando…' : r ? 'Volver a consultar' : 'Pedir sugerencia'}</button>
+      </div>
+      {!r && !error && !cargando && <p className="vt-nota">CLERbot interpreta esta proyección (no recalcula nada) y sugiere qué hacer y para cuándo.</p>}
+      {error && <p role="alert" style={{ color: 'var(--danger, #b3261e)' }}>{error}</p>}
+      {r && <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>{lineas.map((l, i) => <li key={i}>{l.replace(/^[-•*]\s*/, '')}</li>)}</ul>}
+      {r && <p className="vt-nota">Sugerencia generada por IA a partir de estas cifras; revísala antes de actuar.</p>}
+    </div>
+  )
 }
 
 function Detalle({ sku, factor, canal, meses }) {
@@ -34,6 +57,7 @@ function Detalle({ sku, factor, canal, meses }) {
         <Hito etiqueta={h.ordenar_ya ? 'Ordenar: YA' : 'Ordenar a más tardar'} iso={h.ordenar} nota={h.llegada_orden ? `Si ordenas ese día llega ~${F(h.llegada_orden)} (entrega ${num(x.lead_time_meses, 1)} meses)` : 'Sin necesidad de ordenar en el horizonte'} malo={h.ordenar_ya} />
       </div>
       {(x.factor !== 1) && <p className="cl-card" role="status"><strong>Simulación:</strong> demanda al {Math.round(x.factor * 100)} %{x.canal_factor ? ` solo en ${x.canal_factor}` : ' en todos los canales'}. No se guarda nada.</p>}
+      <Sugerencia sku={sku} factor={factor} canal={canal} meses={meses} />
       <Grafica titulo="Stock proyectado" subtitulo="Existencia de hoy + OC en camino − ventas pronosticadas. Bajo = demanda p10, alto = demanda p90."
         tabla={<TablaSimple columnas={[{ k: 'periodo', t: 'Mes', f: r => mesCorto(r.periodo) }, { k: 'demanda', t: 'Demanda', num: true }, { k: 'llegada', t: 'Llega OC', num: true }, { k: 'stock', t: 'Stock final', num: true }, { k: 'faltante', t: 'Faltante', num: true }]} filas={E.esperado.serie} />}>
         <Lineas periodos={x.periodos} referencia={x.stock_seguridad || null}

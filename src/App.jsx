@@ -60,7 +60,7 @@ export default function App() {
           <NavLink to="/reportes">Reportes</NavLink>
           <NavLink to="/seguimiento">Seguimiento</NavLink>
           <NavLink to="/cargas">Cargas</NavLink>
-          <NavLink to="/asistente">Asistente</NavLink>
+          <NavLink to="/asistente">CLERbot</NavLink>
           {puede('planeacion') && <NavLink to="/admin">Administración</NavLink>}
           <NavLink to="/guia">Cómo funciona</NavLink>
         </nav>
