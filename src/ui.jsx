@@ -143,6 +143,19 @@ export function Segmentos({ opciones, valor, onChange, etiqueta }) {
   )
 }
 
+// Unidad de lectura (piezas o pesos): una sola preferencia para todas las pantallas
+const CLAVE_UNIDAD = 'vt_unidad'
+const leerUnidad = () => { try { return localStorage.getItem(CLAVE_UNIDAD) === 'pesos' ? 'pesos' : 'piezas' } catch { return 'piezas' } }
+export function useUnidad() {
+  const [u, setU] = useState(leerUnidad)
+  useEffect(() => { const f = () => setU(leerUnidad()); window.addEventListener('vt-unidad', f); return () => window.removeEventListener('vt-unidad', f) }, [])
+  const cambiar = (v) => { try { localStorage.setItem(CLAVE_UNIDAD, v) } catch { /* sin almacenamiento */ } window.dispatchEvent(new Event('vt-unidad')) }
+  return [u, cambiar]
+}
+export function SelUnidad({ unidad, onChange }) {
+  return <Segmentos etiqueta="Unidad" valor={unidad} onChange={onChange} opciones={[['piezas', 'Piezas'], ['pesos', 'Pesos']]} />
+}
+
 export function Pestanas({ opciones, valor, onChange }) {
   return (
     <div className="cl-tabs" role="tablist">
@@ -220,10 +233,11 @@ export function Tabla({ columnas, filas, buscar = true, vacio = 'Sin resultados.
 }
 
 // Grafica de historia + plan con rango p10-p90 (SVG simple)
-export function GraficaSerie({ historia, plan }) {
-  const puntos = [...historia.map(h => ({ p: h.periodo, h: h.demanda })), ...plan.map(x => ({ p: x.periodo, f: x.plan, lo: x.p10, hi: x.p90 }))]
+export function GraficaSerie({ historia, plan, unidad = 'piezas' }) {
+  const pz = unidad === 'piezas'
+  const puntos = [...historia.map(h => ({ p: h.periodo, h: pz ? h.demanda : h.monto })), ...plan.map(x => ({ p: x.periodo, f: pz ? x.plan : x.monto, lo: pz ? x.p10 : x.monto_p10, hi: pz ? x.p90 : x.monto_p90 }))]
   if (!puntos.length) return null
-  const W = 720, H = 220, M = { l: 44, r: 10, t: 10, b: 26 }
+  const W = 720, H = 220, M = { l: pz ? 44 : 64, r: 10, t: 10, b: 26 }
   const max = Math.max(1, ...puntos.map(x => Math.max(x.h || 0, x.f || 0, x.hi || 0)))
   const X = (i) => M.l + (i * (W - M.l - M.r)) / Math.max(1, puntos.length - 1)
   const Y = (v) => H - M.b - (v / max) * (H - M.t - M.b)
@@ -234,8 +248,8 @@ export function GraficaSerie({ historia, plan }) {
   return (
     <div className="vt-chart-wrap">
       <div className="vt-leyenda"><span><span className="vt-sw" style={{ background: 'var(--chart-3)' }} />Demanda real</span><span><span className="vt-sw" style={{ background: 'var(--chart-1)' }} />Plan</span><span><span className="vt-sw" style={{ background: 'var(--accent-soft)' }} />Rango probable (p10 a p90)</span></div>
-      <svg className="vt-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Demanda histórica y plan">
-        {ticks.map(t => <g key={t}><line x1={M.l} x2={W - M.r} y1={Y(t)} y2={Y(t)} stroke="var(--border)" /><text x={M.l - 6} y={Y(t) + 3} textAnchor="end">{num(t, 0)}</text></g>)}
+      <svg className="vt-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={pz ? 'Demanda histórica y plan en piezas' : 'Venta histórica y plan en pesos'}>
+        {ticks.map(t => <g key={t}><line x1={M.l} x2={W - M.r} y1={Y(t)} y2={Y(t)} stroke="var(--border)" /><text x={M.l - 6} y={Y(t) + 3} textAnchor="end">{pz ? num(t, 0) : pesosCorto(t)}</text></g>)}
         {banda && <polygon points={banda} fill="var(--accent-soft)" />}
         <polyline points={linea('h')} fill="none" stroke="var(--chart-3)" strokeWidth="2" />
         <polyline points={linea('f')} fill="none" stroke="var(--chart-1)" strokeWidth="2" strokeDasharray="5 3" />

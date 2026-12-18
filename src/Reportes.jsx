@@ -23,9 +23,9 @@ function Resumen() {
       </div>
       <div className="cl-kpis">
         <Indicador etiqueta="Plan próximos 12 meses" valor={num(t.plan_12m, 0)} nota="piezas" delta={delta} />
-        <Indicador etiqueta="Plan valorizado" valor={pesosC(t.monto_plan_12m)} nota="a precio de lista" />
+        <Indicador etiqueta="Plan valorizado" valor={pesosC(t.monto_plan_12m)} nota="piezas × precio real de venta (12 meses)" />
         <Indicador etiqueta="Real últimos 12 meses" valor={num(t.real_12m, 0)} nota="piezas (incluye ventas perdidas)" delta={crec} />
-        <Indicador etiqueta="Real valorizado" valor={pesosC(t.monto_real_12m)} nota="a precio de lista" />
+        <Indicador etiqueta="Real facturado" valor={pesosC(t.monto_real_12m)} nota="lo facturado, neto de devoluciones" />
       </div>
       <Lecturas items={d.lecturas.slice(1)} />
       <Grafica titulo="Demanda real y plan por canal" subtitulo="Piezas por mes. Los últimos 24 meses son reales; la zona sombreada es el plan de los próximos 12."
@@ -33,7 +33,7 @@ function Resumen() {
         tabla={<TablaSimple columnas={[{ k: 'periodo', t: 'Mes', f: f => mesCorto(f.periodo) }, ...d.canales.map(c => ({ k: c, t: c, num: true, f: f => num(f[c] || 0) }))]} filas={serie} />}>
         <Columnas datos={serie} series={d.canales} corte={d.historia.length} />
       </Grafica>
-      <Grafica titulo="Valor de la demanda" subtitulo="Pesos a precio de lista: real (línea continua) y plan (discontinua)."
+      <Grafica titulo="Valor de la demanda" subtitulo="Pesos: lo facturado (línea continua) y el plan a precio real de venta (discontinua)."
         tabla={<TablaSimple columnas={[{ k: 'periodo', t: 'Mes', f: f => mesCorto(f.periodo) }, { k: 'monto', t: 'Monto', num: true, f: f => pesos(f.monto) }]} filas={[...d.monto_historia, ...d.monto_plan]} />}>
         <Lineas periodos={[...d.monto_historia, ...d.monto_plan].map(x => x.periodo)} formato={pesos}
           series={[{ nombre: 'Real', valores: [...d.monto_historia.map(x => x.monto), ...d.monto_plan.map(() => null)], color: SERIES[0] },

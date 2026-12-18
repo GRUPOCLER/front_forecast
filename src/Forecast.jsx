@@ -3,7 +3,7 @@ import { abrirAsistente, fijarContexto } from './chat.js'
 import { PerfilAnual, Grafica, TablaSimple, Lecturas, Columnas } from './charts.jsx'
 import { useSearchParams } from 'react-router-dom'
 import { api, puede } from './api.js'
-import { useDatos, useRetardo, Cargando, Fallo, Vacio, Tabla, SelCanal, Modal, GraficaSerie, Pestanas, Encabezado, Termino, Segmentos, num, pct, pesos, pesosCorto, mesCorto, fechaMx, useToast, descargarCsv } from './ui.jsx'
+import { useDatos, useRetardo, Cargando, Fallo, Vacio, Tabla, SelCanal, Modal, GraficaSerie, Pestanas, Encabezado, Termino, Segmentos, SelUnidad, useUnidad, num, pct, pesos, pesosCorto, mesCorto, fechaMx, useToast, descargarCsv } from './ui.jsx'
 
 const METODOS = { promedio_movil: 'Promedio móvil', suavizado: 'Suavizado', tendencia: 'Tendencia', estacional: 'Estacional', holt_winters: 'Tendencia + temporada (Holt-Winters)', repetir_anio: 'Mismo mes año anterior', intermitente: 'Demanda intermitente', historia_corta: 'Historia corta', sin_historia: 'Sin historia' }
 
@@ -38,6 +38,7 @@ function Detalle({ fila, periodos, onCerrar, onGuardado }) {
   const s = useDatos(() => api.serie(fila.sku, fila.canal), [fila.sku, fila.canal])
   const [f, setF] = useState({ periodo: periodos[0], cantidad: '', motivo: '', referencia: '' })
   const [enviando, setEnviando] = useState(false)
+  const [unidad, setUnidad] = useUnidad()
   const actual = fila.meses[f.periodo]
   const total = !fila.canal
   const nombre = total ? `todos sus canales (${fila.canales?.length || 0})` : fila.canal
@@ -58,7 +59,9 @@ function Detalle({ fila, periodos, onCerrar, onGuardado }) {
       {total ? <p className="cl-muted">Suma de {fila.canales?.join(', ')}. Cada canal tiene su propio método; para ver el de cada uno o proponer un ajuste, usa la vista por canal.</p>
         : <p className="cl-muted">Método: {METODOS[fila.metodo] || fila.metodo} · error en la prueba a 12 meses contra el pasado: {fila.error_prueba == null ? 'sin prueba' : pct(fila.error_prueba)} · clase {fila.abc}{fila.xyz}</p>}
       {s.error ? <Fallo error={s.error} /> : !s.datos ? <Cargando /> : <>
-        <GraficaSerie historia={s.datos.historia} plan={s.datos.plan} />
+        <div className="vt-barra"><SelUnidad unidad={unidad} onChange={setUnidad} />
+          <span className="vt-nota vt-grow">{unidad === 'pesos' ? `Historia: lo facturado. Plan: piezas × ${pesos(s.datos.precio)} (precio real de venta de los últimos 12 meses).` : 'Historia y plan en piezas (la historia incluye ventas perdidas).'}</span></div>
+        <GraficaSerie historia={s.datos.historia} plan={s.datos.plan} unidad={unidad} />
         {s.datos.explicacion && <Explicacion e={s.datos.explicacion} />}
       </>}
       {!total && puede('planeacion', 'director', 'gerente') && (
@@ -84,6 +87,8 @@ function Plan({ canalInicial = '' }) {
   const [vista, setVista] = useState('sku')
   const [abc, setAbc] = useState('')
   const [orden, setOrden] = useState('volumen')
+  const [unidad, setUnidad] = useUnidad()
+  const pz = unidad === 'piezas'
   const [pagina, setPagina] = useState(1)
   const [sel, setSel] = useState(null)
   const [calculando, setCalculando] = useState(false)
@@ -109,7 +114,7 @@ function Plan({ canalInicial = '' }) {
         if (r.series.length < 200) break
       }
       descargarCsv(vista === 'sku' ? 'plan_demanda_por_sku.csv' : 'plan_demanda_por_canal.csv', [{ t: 'SKU', k: 'sku' }, { t: 'Descripción', k: 'descripcion' }, { t: vista === 'sku' ? 'Canales' : 'Canal', v: f => f.canal || f.canales.join(' / ') }, { t: 'Clase', v: f => (f.abc || '') + (f.xyz || '') },
-        ...periodos.map(p => ({ t: p, v: f => f.meses[p]?.plan ?? '' })), { t: 'Total', v: f => Math.round(f.total * 10) / 10 }], todas)
+        ...periodos.map(p => ({ t: p, v: f => f.meses[p]?.plan ?? '' })), { t: 'Total piezas', v: f => Math.round(f.total * 10) / 10 }, { t: 'Precio real', v: f => f.precio ?? '' }, { t: 'Total pesos', v: f => Math.round(f.monto_total ?? 0) }], todas)
     } catch (e) { avisar(e.message, 'error') } finally { setExportando(false) }
   }
   const columnas = [
@@ -117,18 +122,18 @@ function Plan({ canalInicial = '' }) {
     vista === 'sku' ? { k: 'canales', t: 'Canales', sinOrden: true, nw: true, f: f => <span title={f.canales.join(', ')}>{f.canales.length === 1 ? f.canales[0] : `${f.canales.length} canales`}</span> }
       : { k: 'canal', t: 'Canal', sinOrden: true, nw: true }, { k: 'clase', t: <Termino id="abc">Clase</Termino>, sinOrden: true, f: f => (f.abc || '') + (f.xyz || '') },
     ...periodos.map(p => ({ k: p, t: mesCorto(p), num: true, sinOrden: true,
-      f: f => { const m = f.meses[p]; return m ? <span className={m.ajustado ? 'vt-ajustado' : ''} title={m.ajustado ? `Ajustado (forecast ${num(m.p50, 0)})` : `Rango probable ${num(m.p10, 0)} a ${num(m.p90, 0)}`}>{num(m.plan, 0)}</span> : '-' } })),
-    { k: 'total', t: 'Total', num: true, sinOrden: true, f: f => <strong>{num(f.total, 0)}</strong> },
+      f: f => { const m = f.meses[p]; return m ? <span className={m.ajustado ? 'vt-ajustado' : ''} title={(m.ajustado ? `Ajustado (forecast ${num(m.p50, 0)} piezas)` : `Rango probable ${num(m.p10, 0)} a ${num(m.p90, 0)} piezas`) + (pz ? ` · ${pesosCorto(m.monto)}` : ` · ${num(m.plan, 0)} piezas`)}>{pz ? num(m.plan, 0) : pesosCorto(m.monto)}</span> : '-' } })),
+    { k: 'total', t: pz ? 'Total (piezas)' : 'Total (pesos)', num: true, sinOrden: true, f: f => <strong>{pz ? num(f.total, 0) : pesosCorto(f.monto_total)}</strong> },
     { k: 'pendientes', t: 'Ajustes pend.', num: true, sinOrden: true, f: f => f.pendientes ? <span className="cl-badge cl-badge--pendiente">{f.pendientes}</span> : '' },
   ]
   return (
     <>
-      <div className="vt-barra"><Segmentos etiqueta="Ver" valor={vista} onChange={v => { setVista(v); setPagina(1) }} opciones={[['sku', 'Total por SKU'], ['canal', 'Por SKU y canal']]} /></div>
+      <div className="vt-barra"><SelUnidad unidad={unidad} onChange={setUnidad} /><Segmentos etiqueta="Ver" valor={vista} onChange={v => { setVista(v); setPagina(1) }} opciones={[['sku', 'Total por SKU'], ['canal', 'Por SKU y canal']]} /></div>
       <div className="cl-filters">
         <div className="cl-field"><label htmlFor="ft">Buscar</label><input id="ft" className="cl-input" value={texto} onChange={e => { setTexto(e.target.value); setPagina(1) }} placeholder="SKU o descripción" /></div>
         <SelCanal id="fc" valor={canal} onChange={cambiar(setCanal)} />
         <div className="cl-field"><label htmlFor="fa">Clase ABC</label><select id="fa" className="cl-input" value={abc} onChange={e => cambiar(setAbc)(e.target.value)}><option value="">Todas</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></div>
-        <div className="cl-field"><label htmlFor="fo">Ordenar por</label><select id="fo" className="cl-input" value={orden} onChange={e => cambiar(setOrden)(e.target.value)}><option value="volumen">Mayor volumen</option><option value="sku">SKU</option></select></div>
+        <div className="cl-field"><label htmlFor="fo">Ordenar por</label><select id="fo" className="cl-input" value={orden} onChange={e => cambiar(setOrden)(e.target.value)}><option value="volumen">Mayor volumen (piezas)</option><option value="monto">Mayor monto (pesos)</option><option value="sku">SKU</option></select></div>
         <span className="cl-spacer" />
         <button className="cl-btn" disabled={!filas.length || exportando} onClick={exportar}>{exportando ? 'Preparando...' : 'Descargar CSV'}</button>
         {puede('planeacion') && <button className="cl-btn cl-btn--primary" disabled={calculando} onClick={calcular}>{calculando ? 'Calculando...' : 'Calcular forecast'}</button>}
@@ -201,7 +206,7 @@ const numCorto = (v) => Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString('es-MX', {
 
 function General({ irACanal }) {
   const d = useDatos(() => api.general(), [])
-  const [unidad, setUnidad] = useState('piezas')
+  const [unidad, setUnidad] = useUnidad()
   if (d.error) return <Fallo error={d.error} onReintentar={d.reintentar} />
   if (!d.datos) return <Cargando />
   const g = d.datos
@@ -252,7 +257,7 @@ function General({ irACanal }) {
       <section className="cl-card">
         <div className="vt-barra">
           <h3 style={{ margin: 0 }} className="vt-grow">Plan por canal</h3>
-          <Segmentos etiqueta="Unidad" valor={unidad} onChange={setUnidad} opciones={[['piezas', 'Piezas'], ['pesos', 'Pesos']]} />
+          <SelUnidad unidad={unidad} onChange={setUnidad} />
           <button className="cl-btn" onClick={() => descargarCsv(`forecast_por_canal_${unidad}.csv`, columnas.map(c => ({ t: typeof c.t === 'string' ? c.t : c.k, v: c.v || (x => x[c.k]) })), filas)}>Descargar CSV</button>
         </div>
         <p className="cl-help">El canal sale de la asignación por vendedor y equipo de ventas (Administración). Haz clic en un canal para ver sus productos.</p>
@@ -269,7 +274,7 @@ export default function Forecast() {
   const irACanal = (c) => setSp({ tab: 'plan', canal: c })
   return (
     <div>
-      <Encabezado titulo="Forecast y plan de demanda" sub={<>El <Termino id="forecast">forecast</Termino> sale de la historia; el <Termino id="plan">plan</Termino> suma los ajustes comerciales aprobados. Cada celda es el plan del mes en piezas.</>} />
+      <Encabezado titulo="Forecast y plan de demanda" sub={<>El <Termino id="forecast">forecast</Termino> sale de la historia; el <Termino id="plan">plan</Termino> suma los ajustes comerciales aprobados. Cada celda es el plan del mes, en piezas o en pesos según la unidad que elijas.</>} />
       <Pestanas valor={tab} onChange={setTab} opciones={[['general', 'Vista general'], ['plan', 'Plan por producto'], ['ajustes', 'Ajustes'], ['corridas', 'Historial y forecast oficial']]} />
       {tab === 'general' && <General irACanal={irACanal} />}
       {tab === 'plan' && <Plan key={sp.get('canal') || ''} canalInicial={sp.get('canal') || ''} />}

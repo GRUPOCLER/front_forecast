@@ -1,7 +1,7 @@
 import { ActualizarDatos } from './Actualizar.jsx'
 import { Link } from 'react-router-dom'
 import { api, getUser, puede } from './api.js'
-import { useDatos, Cargando, Fallo, num, fechaMx, mesCorto, Semaforo, Termino, Encabezado, Rejilla } from './ui.jsx'
+import { useDatos, Cargando, Fallo, num, pesos, pesosCorto, fechaMx, mesCorto, Semaforo, Termino, Encabezado, Rejilla, SelUnidad, useUnidad } from './ui.jsx'
 import { Grafica, Columnas, Lecturas, TablaSimple } from './charts.jsx'
 
 const NOMBRE_ERP = { ODOO: 'Odoo', SAP: 'SAP', R1: 'Retail ONE' }
@@ -28,12 +28,14 @@ function tareas(d) {
 export default function Tablero() {
   const { datos: d, error, cargando, reintentar } = useDatos(() => api.tablero(), [])
   const r = useDatos(() => api.rResumen(), [])
+  const [unidad, setUnidad] = useUnidad()
   if (error) return <Fallo error={error} onReintentar={reintentar} />
   if (cargando && !d) return <Cargando />
   const s = d.semaforo
   const lista = tareas(d)
   const nombre = (getUser()?.nombre || '').split(' ')[0]
-  const serie = r.datos ? [...r.datos.historia.slice(-12), ...r.datos.plan] : []
+  const pz = unidad === 'piezas'
+  const serie = r.datos ? (pz ? [...r.datos.historia.slice(-12), ...r.datos.plan] : [...r.datos.historia_pesos.slice(-12), ...r.datos.plan_pesos]) : []
   return (
     <div className="vt-stack">
       <Encabezado titulo={`Hola${nombre ? ', ' + nombre : ''}`} sub={d.forecast ? `Forecast vigente calculado el ${fechaMx(d.forecast.fecha)} con historia hasta ${mesCorto(d.forecast.ultimo_mes_cerrado)}.` : 'Aún no hay forecast calculado.'}>
@@ -54,9 +56,11 @@ export default function Tablero() {
       </div>
       {r.datos && serie.length > 0 && <>
         <Lecturas items={r.datos.lecturas} />
-        <Grafica titulo="Demanda de los últimos 12 meses y plan de los próximos 12" subtitulo="Piezas por mes y canal. La zona sombreada es el plan."
-          tabla={<TablaSimple columnas={[{ k: 'periodo', t: 'Mes', f: f => mesCorto(f.periodo) }, ...r.datos.canales.map(c => ({ k: c, t: c, num: true, f: f => num(f[c] || 0) }))]} filas={serie} />}>
-          <Columnas datos={serie} series={r.datos.canales} corte={12} alto={230} />
+        <Grafica titulo="Demanda de los últimos 12 meses y plan de los próximos 12"
+          subtitulo={pz ? 'Piezas por mes y canal. La zona sombreada es el plan.' : 'Pesos por mes y canal: lo facturado y, en el plan, piezas × precio real de venta (12 meses). La zona sombreada es el plan.'}
+          acciones={<SelUnidad unidad={unidad} onChange={setUnidad} />}
+          tabla={<TablaSimple columnas={[{ k: 'periodo', t: 'Mes', f: f => mesCorto(f.periodo) }, ...r.datos.canales.map(c => ({ k: c, t: c, num: true, f: f => pz ? num(f[c] || 0) : pesos(f[c] || 0) }))]} filas={serie} />}>
+          <Columnas datos={serie} series={r.datos.canales} corte={12} alto={230} formato={pz ? num : pesosCorto} />
         </Grafica>
       </>}
       <Rejilla>
