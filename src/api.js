@@ -77,6 +77,8 @@ export const api = {
   tablero: () => pedir('/api/tablero'),
   rResumen: () => pedir('/api/reportes/resumen'),
   rPrecision: () => pedir('/api/reportes/precision'),
+  rCumplimiento: (fin, meses, corte) => pedir(`/api/reportes/cumplimiento?fin=${fin || ''}&meses=${meses || 1}&corte=${corte || 'inicio'}`),
+  rCumplimientoDetalle: (canal, fin, meses, corte) => pedir(`/api/reportes/cumplimiento/detalle?canal=${encodeURIComponent(canal)}&fin=${fin || ''}&meses=${meses || 1}&corte=${corte || 'inicio'}`),
   rInventario: () => pedir('/api/reportes/inventario'),
   rPerdidas: (meses) => pedir('/api/reportes/perdidas' + q({ meses })),
   rAbcProductos: (celda) => pedir('/api/reportes/abc-xyz/productos' + q({ celda })),

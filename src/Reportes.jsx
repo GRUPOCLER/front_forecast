@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from './api.js'
+import Cumplimiento from './Cumplimiento.jsx'
 import { useDatos, useRetardo, Cargando, Fallo, Pestanas, Encabezado, Termino, Tabla, SelCanal, EstadoPolitica, num, pesos, pct, mesCorto, fechaMx, descargarCsv, Rejilla } from './ui.jsx'
 import { Grafica, Columnas, Lineas, BarrasH, MatrizABCXYZ, Indicador, Lecturas, TablaSimple, SERIES, DispersionMargen, COLOR_CUADRANTE } from './charts.jsx'
 import { Semaforo } from './ui.jsx'
@@ -299,9 +300,10 @@ export default function Reportes() {
       <Encabezado titulo="Reportes" sub="Indicadores para la revisión mensual con Dirección, Compras y los canales. Cada gráfica tiene su tabla y una explicación de cómo leerla.">
         <button className="cl-btn" onClick={() => window.print()}>Imprimir o guardar PDF</button>
       </Encabezado>
-      <div className="no-print"><Pestanas valor={tab} onChange={setTab} opciones={[['resumen', 'Resumen ejecutivo'], ['precision', 'Precisión del forecast'], ['margen', 'Margen y rotación'], ['inventario', 'Salud del inventario'], ['perdidas', 'Ventas perdidas'], ['abc', 'Matriz ABC-XYZ']]} /></div>
+      <div className="no-print"><Pestanas valor={tab} onChange={setTab} opciones={[['resumen', 'Resumen ejecutivo'], ['precision', 'Precisión del forecast'], ['cumplimiento', 'Cumplimiento del plan'], ['margen', 'Margen y rotación'], ['inventario', 'Salud del inventario'], ['perdidas', 'Ventas perdidas'], ['abc', 'Matriz ABC-XYZ']]} /></div>
       {tab === 'resumen' && <Resumen />}
       {tab === 'precision' && <Precision />}
+      {tab === 'cumplimiento' && <Cumplimiento />}
       {tab === 'margen' && <Margen />}
       {tab === 'inventario' && <Inventario />}
       {tab === 'perdidas' && <Perdidas />}
